@@ -308,7 +308,7 @@ class EditCommandsTest {
     @Test fun templateTeksFontDanWatermark() {
         val t = TextItem(id = "t1", content = "Tes")
         val p1 = EditCommands.addText(p, t)
-        val pTpl = EditCommands.applyTextTemplate(p1, "judul_tegas", "builtin:sans", 34f, -1)
+        val pTpl = EditCommands.applyTextTemplate(p1, "t1", "judul_tegas", "builtin:sans", 34f, -1)
         assertEquals("judul_tegas", pTpl.textItems.single().templateKey)
 
         val font = UserFont(id = "f1", displayName = "Custom", filePath = "/data/user/0/f1.ttf")
