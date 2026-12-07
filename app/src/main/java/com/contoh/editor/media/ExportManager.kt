@@ -21,7 +21,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.SpeedChangeEffect
-import androidx.media3.effect.StaticOverlaySettings
+import androidx.media3.common.OverlaySettings
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
@@ -149,7 +149,7 @@ class ExportManager(private val context: Context) {
             }
             val ndcX = (t.posX * 2f - 1f).coerceIn(-0.95f, 0.95f)
             val ndcY = (1f - t.posY * 2f).coerceIn(-0.95f, 0.95f)
-            val settings = StaticOverlaySettings.Builder()
+            val settings = OverlaySettings.Builder()
                 .setBackgroundFrameAnchor(ndcX, ndcY)
                 .build()
             TextOverlay.createStaticTextOverlay(span, settings)
@@ -161,7 +161,7 @@ class ExportManager(private val context: Context) {
             }
             val ndcX = (s.posX * 2f - 1f).coerceIn(-0.95f, 0.95f)
             val ndcY = (1f - s.posY * 2f).coerceIn(-0.95f, 0.95f)
-            val settings = StaticOverlaySettings.Builder()
+            val settings = OverlaySettings.Builder()
                 .setBackgroundFrameAnchor(ndcX, ndcY)
                 .setRotationDegrees(s.rotationDeg)
                 .build()

@@ -500,23 +500,6 @@ object EditCommands {
 
     fun setWatermarkEnabled(p: Project, enabled: Boolean): Project = p.copy(watermarkEnabled = enabled)
 
-}
-
-class UndoStack(initial: Project) {
-    private val past = ArrayDeque<Project>()
-    private val future = ArrayDeque<Project>()
-    var current: Project = initial
-        private set
-
-    val canUndo get() = past.isNotEmpty()
-    val canRedo get() = future.isNotEmpty()
-
-    fun push(next: Project) {
-        if (next == current) return
-        past.addLast(current); current = next; future.clear()
-    }
-    fun undo(): Project { if (past.isNotEmpty()) { future.addFirst(current); current = past.removeLast() }; return current }
-    fun redo(): Project { if (future.isNotEmpty()) { past.addLast(current); current = future.removeFirst() }; return current }
     // --- M6: Noise Reduction, Low-Quality Preview, Auto Cut, Tracking, Template ---
 
     fun setNoiseReduction(p: Project, clipId: String, enabled: Boolean, threshold: Float): Project {
@@ -594,4 +577,22 @@ class UndoStack(initial: Project) {
         )
     }
 
+
+}
+
+class UndoStack(initial: Project) {
+    private val past = ArrayDeque<Project>()
+    private val future = ArrayDeque<Project>()
+    var current: Project = initial
+        private set
+
+    val canUndo get() = past.isNotEmpty()
+    val canRedo get() = future.isNotEmpty()
+
+    fun push(next: Project) {
+        if (next == current) return
+        past.addLast(current); current = next; future.clear()
+    }
+    fun undo(): Project { if (past.isNotEmpty()) { future.addFirst(current); current = past.removeLast() }; return current }
+    fun redo(): Project { if (future.isNotEmpty()) { past.addLast(current); current = future.removeFirst() }; return current }
 }

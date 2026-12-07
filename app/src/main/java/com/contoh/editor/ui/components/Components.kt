@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -582,4 +583,129 @@ fun CompareBeforeAfterToggle(
         onSelect = { idx -> onToggle(idx == 1) },
         modifier = modifier,
     )
+}
+
+@Composable
+fun ColorSwatchPicker(
+    selectedColorArgb: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    swatches: List<SwatchToken> = TextSwatches.all,
+) {
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
+    ) {
+        swatches.forEach { sw ->
+            val argb = sw.color.toArgb()
+            val isSelected = argb == selectedColorArgb
+            Box(
+                modifier = Modifier
+                    .size(Sizes.swatchTouch)
+                    .clickable(role = Role.RadioButton, onClick = { onSelect(argb) })
+                    .semantics {
+                        contentDescription = sw.label
+                        selected = isSelected
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(Sizes.swatchVisual)
+                        .clip(CircleShape)
+                        .background(sw.color)
+                        .border(
+                            width = if (isSelected) Sizes.playheadWidth else 1.dp,
+                            color = if (isSelected) Tokens.accent else Tokens.borderInput,
+                            shape = CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isSelected) {
+                        val iconTint = if (sw.key == "white" || sw.key == "yellow" || sw.key == "cream") {
+                            Tokens.onAccent
+                        } else {
+                            Tokens.text
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LabeledSliderRow(
+    label: String,
+    valueText: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    step: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = Tokens.text)
+            Text(valueText, style = MaterialTheme.typography.labelLarge, color = Tokens.accent)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = { onValueChange((value - step).coerceIn(valueRange.start, valueRange.endInclusive)) },
+                enabled = enabled && value > valueRange.start,
+            ) {
+                Icon(Icons.Filled.Remove, contentDescription = "Kurangi $label", tint = Tokens.text)
+            }
+            Slider(
+                value = value,
+                onValueChange = onValueChange,
+                valueRange = valueRange,
+                enabled = enabled,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { stateDescription = "$label $valueText" },
+            )
+            IconButton(
+                onClick = { onValueChange((value + step).coerceIn(valueRange.start, valueRange.endInclusive)) },
+                enabled = enabled && value < valueRange.endInclusive,
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = "Tambah $label", tint = Tokens.text)
+            }
+        }
+    }
+}
+
+@Composable
+fun TrackHeaderBadge(
+    icon: ImageVector,
+    label: String,
+    trackColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .width(Sizes.trackHeaderWidth)
+            .clip(RoundedCornerShape(Corners.sm))
+            .background(trackColor)
+            .padding(horizontal = Spacing.s4, vertical = Spacing.s4),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = Tokens.text, modifier = Modifier.size(16.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Tokens.text, maxLines = 1)
+    }
 }
