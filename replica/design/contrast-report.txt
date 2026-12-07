@@ -1,0 +1,38 @@
+  AAA   17.41:1  text                     on bg                   
+  AAA   16.14:1  text                     on surface              
+  AAA   14.47:1  text                     on surface-raised       
+  AAA    8.30:1  text-muted               on bg                   
+  AAA    7.69:1  text-muted               on surface              
+  AA     6.90:1  text-muted               on surface-raised       
+  AAA    8.18:1  on-accent                on accent               
+  AAA    8.08:1  accent                   on bg                   
+  AAA    7.48:1  accent                   on surface              
+  AA     6.71:1  accent                   on surface-raised       
+  AAA    7.62:1  on-danger                on danger               
+  AAA    7.59:1  danger                   on bg                   
+  AAA    7.03:1  danger                   on surface              
+  AA     6.30:1  danger                   on surface-raised       
+  AAA    9.46:1  success                  on surface              
+  AAA    9.92:1  warning                  on surface              
+  AAA   10.55:1  on-premium               on premium              
+  AAA   10.39:1  premium                  on surface              
+  AAA   11.04:1  text                     on track-video          
+  AAA    9.71:1  text                     on track-overlay        
+  AAA    8.27:1  text                     on track-text           
+  AAA    8.70:1  text                     on track-audio          
+  PASS   5.02:1  border-input             on bg                   ui
+  PASS   4.65:1  border-input             on surface              ui
+  PASS   4.17:1  border-input             on surface-raised       ui
+  PASS   8.08:1  accent                   on bg                   ui
+  PASS   7.48:1  accent                   on surface              ui
+  PASS   5.12:1  accent                   on track-video          ui
+  PASS   4.51:1  accent                   on track-overlay        ui
+  PASS   3.84:1  accent                   on track-text           ui
+  PASS   4.04:1  accent                   on track-audio          ui
+  PASS  19.17:1  playhead                 on bg                   ui
+  PASS  12.15:1  playhead                 on track-video          ui
+  PASS  10.69:1  playhead                 on track-overlay        ui
+  PASS   9.10:1  playhead                 on track-text           ui
+  PASS   9.58:1  playhead                 on track-audio          ui
+
+  36 pairs, 0 failing AA
