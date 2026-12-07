@@ -1,0 +1,48 @@
+name: Extract ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_file:
+        description: "Path file zip di repo"
+        default: "editor-m6.zip"
+  push:
+    paths:
+      - "editor-m6.zip"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak ZIP ke root repo
+        env:
+          ZIP: ${{ github.event.inputs.zip_file || 'editor-m6.zip' }}
+        run: |
+          test -f "$ZIP" || { echo "File $ZIP tidak ditemukan"; exit 1; }
+          # .git di dalam zip dilewati supaya tidak menimpa .git milik repo ini
+          unzip -oq "$ZIP" -x ".git/*" "__MACOSX/*"
+          chmod +x gradlew 2>/dev/null || true
+
+      - name: Commit & push hasil ekstrak
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan."
+          else
+            git commit -m "chore: extract ${{ github.event.inputs.zip_file || 'editor-m6.zip' }}"
+            git push
+          fi
+
+      - name: Jalankan workflow Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build.yml --ref "${{ github.ref_name }}"
+        
