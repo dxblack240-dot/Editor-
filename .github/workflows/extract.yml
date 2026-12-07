@@ -4,11 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       zip_file:
-        description: "Path file zip di repo"
-        default: "editor-m6.zip"
+        description: "Nama file ZIP di root repo (kosongkan untuk otomatis pakai ZIP pertama)"
+        required: false
+        default: ""
   push:
+    branches: [main]
     paths:
-      - "editor-m6.zip"
+      - "*.zip"
 
 permissions:
   contents: write
@@ -18,31 +20,61 @@ jobs:
   extract:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Isi secret PAT_TOKEN (scope: repo + workflow) jika ZIP berisi .github/workflows
+          token: ${{ secrets.PAT_TOKEN || github.token }}
+          fetch-depth: 0
 
       - name: Ekstrak ZIP ke root repo
-        env:
-          ZIP: ${{ github.event.inputs.zip_file || 'editor-m6.zip' }}
+        id: unzip
         run: |
-          test -f "$ZIP" || { echo "File $ZIP tidak ditemukan"; exit 1; }
-          # .git di dalam zip dilewati supaya tidak menimpa .git milik repo ini
-          unzip -oq "$ZIP" -x ".git/*" "__MACOSX/*"
-          chmod +x gradlew 2>/dev/null || true
+          ZIP="${{ github.event.inputs.zip_file }}"
+          if [ -z "$ZIP" ]; then
+            ZIP=$(ls -1 *.zip 2>/dev/null | head -n 1 || true)
+          fi
+          if [ -z "$ZIP" ] || [ ! -f "$ZIP" ]; then
+            echo "Tidak ada file ZIP ditemukan di root repo."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Mengekstrak: $ZIP"
+          unzip -o "$ZIP" -d .
+          rm -f "$ZIP"
+          rm -rf __MACOSX
+          echo "found=true" >> "$GITHUB_OUTPUT"
 
       - name: Commit & push hasil ekstrak
+        if: steps.unzip.outputs.found == 'true'
         run: |
-          git config user.name  "github-actions[bot]"
+          git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "Tidak ada perubahan."
+            echo "Tidak ada perubahan untuk di-commit."
           else
-            git commit -m "chore: extract ${{ github.event.inputs.zip_file || 'editor-m6.zip' }}"
-            git push
+            git commit -m "Ekstrak ZIP ke root repo"
+            git push origin HEAD:main
+          fi
+
+      - name: Cek keberadaan build.yml
+        if: steps.unzip.outputs.found == 'true'
+        id: check
+        run: |
+          if [ -f ".github/workflows/build.yml" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::.github/workflows/build.yml tidak ada, workflow Build dilewati."
           fi
 
       - name: Jalankan workflow Build
+        if: steps.unzip.outputs.found == 'true' && steps.check.outputs.exists == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run build.yml --ref "${{ github.ref_name }}"
-        
+          GH_TOKEN: ${{ secrets.PAT_TOKEN || github.token }}
+        run: |
+          # Beri waktu GitHub mengindeks workflow yang baru di-push
+          sleep 10
+          gh workflow run build.yml --ref main
+          
