@@ -110,6 +110,17 @@ jobs:
               tf = [l.strip() for l in lines if re.match(r"^\S+ > \S+.* FAILED$", l.strip())]
               if tf:
                   md.append("**Test gagal:**\n" + "\n".join(f"- `{t}`" for t in tf) + "\n")
+              if logf == "test.log":
+                  import xml.etree.ElementTree as ET
+                  for xf in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
+                      for tc in ET.parse(xf).getroot().iter("testcase"):
+                          fl = tc.find("failure")
+                          if fl is not None:
+                              first = (fl.get("message") or "").splitlines()[0]
+                              at = [x for x in (fl.text or "").splitlines() if "com.contoh" in x][:1]
+                              md.append(f"- `{tc.get('classname').split('.')[-1]}.{tc.get('name')}` -> {first} {at[0].strip() if at else ''}")
+                              print(f"::error title=Test gagal::{tc.get('name')}: {first}")
+                  md.append("")
               if not errs and not tf:
                   sus = [l.strip() for l in lines if re.search(r"error|Error|FAILED|Exception", l)][:10]
                   md.append("```\n" + "\n".join(sus) + "\n```\n")
