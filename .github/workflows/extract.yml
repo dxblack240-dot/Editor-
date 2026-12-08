@@ -50,16 +50,30 @@ jobs:
 
           echo "Mengekstrak: $ZIP"
 
+          TMP=$(mktemp -d)
+          unzip -q "$ZIP" -d "$TMP"
+          rm -rf "$TMP/__MACOSX"
+
+          # Lewati folder pembungkus (mis. Editor--main)
+          shopt -s nullglob dotglob
+          SRC="$TMP"
+          ISI=("$SRC"/*)
+          while [ ${#ISI[@]} -eq 1 ] && [ -d "${ISI[0]}" ]; do
+            case "$(basename "${ISI[0]}")" in app|replica|.github) break ;; esac
+            SRC="${ISI[0]}"
+            ISI=("$SRC"/*)
+          done
+
           # Jangan pernah menimpa folder .git milik repo ini
-          EXCLUDES=(-x ".git/*" "*/.git/*" "__MACOSX/*" "*.DS_Store")
+          EXCLUDES=(--exclude=".git/" --exclude=".DS_Store")
 
           # Token bawaan tidak boleh mengubah file workflow, jadi lewati jika tidak ada PAT
           if [ "$HAS_PAT" != "true" ]; then
-            EXCLUDES+=(".github/workflows/*")
+            EXCLUDES+=(--exclude="/.github/workflows/")
             echo "::warning::PAT_TOKEN tidak ada. Isi .github/workflows/ dari ZIP dilewati."
           fi
 
-          unzip -o "$ZIP" -d . "${EXCLUDES[@]}"
+          rsync -a "${EXCLUDES[@]}" "$SRC"/ ./
           rm -f "$ZIP"
           echo "found=true" >> "$GITHUB_OUTPUT"
 
@@ -96,4 +110,3 @@ jobs:
           # Beri waktu GitHub mengindeks workflow yang baru di-push
           sleep 10
           gh workflow run build.yml --repo "${{ github.repository }}" --ref "${BRANCH}"
-          
