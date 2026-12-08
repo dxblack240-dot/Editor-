@@ -1,13 +1,30 @@
-// Versi di bawah adalah titik awal. Cek versi stabil terbaru (Media3, Compose BOM, AGP) saat membuat proyek.
+// Versi dependensi dikelola di gradle/libs.versions.toml
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+// Kredensial signing: keystore.properties (lokal, di-gitignore) ATAU env var (CI).
+// Kunci: storeFile, storePassword, keyAlias, keyPassword  |  env: SIGNING_STORE_FILE, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(propKey: String, envKey: String): String? =
+    keystoreProps.getProperty(propKey) ?: System.getenv(envKey)
+
+val releaseStoreFile = signingValue("storeFile", "SIGNING_STORE_FILE")
+val hasReleaseSigning = releaseStoreFile != null && rootProject.file(releaseStoreFile).exists() &&
+    signingValue("storePassword", "SIGNING_STORE_PASSWORD") != null &&
+    signingValue("keyAlias", "SIGNING_KEY_ALIAS") != null &&
+    signingValue("keyPassword", "SIGNING_KEY_PASSWORD") != null
+
 android {
     namespace = "com.contoh.editor"
-    compileSdk = 35
+    compileSdk = 36 // Media3 1.11 & AndroidX terbaru butuh compileSdk 36
     defaultConfig {
         applicationId = "com.contoh.editor"
         minSdk = 29 // 29 agar MediaStore RELATIVE_PATH tanpa izin penyimpanan (rencana awal: 26)
@@ -15,30 +32,52 @@ android {
         versionCode = 1
         versionName = "0.1"
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile!!)
+                storePassword = signingValue("storePassword", "SIGNING_STORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "SIGNING_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // Tanpa keystore rilis -> pakai kunci debug agar APK tetap bisa dipasang (jangan diunggah ke Play Store)
+            signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            // R8: perkecil APK & obfuscate. Aturan keep ada di proguard-rules.pro
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
-    val media3 = "1.5.1" // GANTI ke Media3 stabil terbaru
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.core:core-splashscreen:1.0.1")
-    implementation("androidx.navigation:navigation-compose:2.8.5")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    implementation("androidx.media3:media3-exoplayer:$media3")
-    implementation("androidx.media3:media3-ui:$media3")
-    implementation("androidx.media3:media3-transformer:$media3")
-    implementation("androidx.media3:media3-effect:$media3")
-    implementation("androidx.media3:media3-common:$media3")
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
-    implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
-    implementation("com.google.mlkit:object-detection:17.0.2")
-    testImplementation("junit:junit:4.13.2")
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons.extended)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
+    implementation(libs.media3.transformer)
+    implementation(libs.media3.effect)
+    implementation(libs.media3.common)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    implementation(libs.mlkit.segmentation.selfie)
+    implementation(libs.mlkit.object.detection)
+    testImplementation(libs.junit)
 }

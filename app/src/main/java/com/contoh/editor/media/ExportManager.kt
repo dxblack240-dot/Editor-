@@ -21,7 +21,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.SpeedChangeEffect
-import androidx.media3.effect.OverlaySettings
+import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
@@ -149,7 +149,7 @@ class ExportManager(private val context: Context) {
             }
             val ndcX = (t.posX * 2f - 1f).coerceIn(-0.95f, 0.95f)
             val ndcY = (1f - t.posY * 2f).coerceIn(-0.95f, 0.95f)
-            val settings = OverlaySettings.Builder()
+            val settings = StaticOverlaySettings.Builder()
                 .setBackgroundFrameAnchor(ndcX, ndcY)
                 .build()
             TextOverlay.createStaticTextOverlay(span, settings)
@@ -161,7 +161,7 @@ class ExportManager(private val context: Context) {
             }
             val ndcX = (s.posX * 2f - 1f).coerceIn(-0.95f, 0.95f)
             val ndcY = (1f - s.posY * 2f).coerceIn(-0.95f, 0.95f)
-            val settings = OverlaySettings.Builder()
+            val settings = StaticOverlaySettings.Builder()
                 .setBackgroundFrameAnchor(ndcX, ndcY)
                 .setRotationDegrees(s.rotationDeg)
                 .build()
@@ -187,6 +187,7 @@ class ExportManager(private val context: Context) {
                 add(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT))
                 addAll(mappedEffects)
                 if (!c.isImage && c.effectiveSpeed != 1.0f) {
+                    @Suppress("DEPRECATION") // masih berfungsi; migrasi ke EditedMediaItem.Builder.setSpeed(SpeedProvider) nanti
                     add(SpeedChangeEffect(c.effectiveSpeed))
                 }
                 if (allOverlays.isNotEmpty()) {
@@ -207,7 +208,8 @@ class ExportManager(private val context: Context) {
         }
         if (items.isEmpty()) { trySend(ExportState.Failed("kosong")); close(); return@callbackFlow }
 
-        val sequences = mutableListOf(EditedMediaItemSequence(items))
+        // Media3 1.9+: tipe track keluaran harus eksplisit
+        val sequences = mutableListOf(EditedMediaItemSequence.withAudioAndVideoFrom(items))
         project.audioItems.forEach { a ->
             val clip = MediaItem.ClippingConfiguration.Builder()
                 .setStartPositionMs(a.sourceInMs)
@@ -223,7 +225,7 @@ class ExportManager(private val context: Context) {
                 .setEffects(Effects(audioProcessors, emptyList()))
                 .setRemoveVideo(true)
                 .build()
-            sequences.add(EditedMediaItemSequence.Builder(listOf(editedAudio)).build())
+            sequences.add(EditedMediaItemSequence.withAudioFrom(listOf(editedAudio)))
         }
 
         val progress = ProgressHolder()
