@@ -339,7 +339,7 @@ class EditCommandsTest {
     }
 
     @Test fun modelTemplateBerslotDanTracking() {
-        val tpl = VisualCatalog.videoTemplates.first() // 3 slot: 2s, 3s, 2s
+        val tpl = VisualCatalog.videoTemplates.first { it.id == "tpl_sorotan_3" } // 3 slot: 2s, 3s, 2s
         val stack = UndoStack(p)
         stack.push(EditCommands.applyTemplate(stack.current, tpl, listOf(clip)))
         assertEquals(3, stack.current.mainClips.size)
