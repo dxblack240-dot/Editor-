@@ -12,6 +12,7 @@ import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -139,12 +140,28 @@ class ExportManager(private val context: Context) {
                         setSpan(TypefaceSpan(tf), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
                 } else {
-                    val family = when (TextFontKey.fromKey(t.fontKey)) {
+                    val fontEnum = TextFontKey.fromKey(t.fontKey)
+                    // `when` HARUS exhaustive: tambah entri baru di TextFontKey => tambah di sini juga.
+                    val family = when (fontEnum) {
                         TextFontKey.SANS -> "sans-serif"
+                        TextFontKey.BOLD_DISPLAY -> "sans-serif-medium"
                         TextFontKey.SERIF -> "serif"
+                        TextFontKey.EDITORIAL_ITALIC -> "serif"
                         TextFontKey.MONO -> "monospace"
+                        TextFontKey.CURSIVE -> "cursive"
+                        TextFontKey.IMPACT -> "sans-serif-black"
+                        TextFontKey.NEON_THIN -> "sans-serif-light"
+                        TextFontKey.CONDENSED -> "sans-serif-condensed"
+                        TextFontKey.ROUNDED -> "sans-serif-medium"
                     }
                     setSpan(TypefaceSpan(family), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    when (fontEnum) {
+                        TextFontKey.BOLD_DISPLAY ->
+                            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        TextFontKey.EDITORIAL_ITALIC ->
+                            setSpan(StyleSpan(Typeface.ITALIC), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        else -> Unit
+                    }
                 }
             }
             val ndcX = (t.posX * 2f - 1f).coerceIn(-0.95f, 0.95f)
