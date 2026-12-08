@@ -1,0 +1,110 @@
+name: Build APK Android
+description: Build APK Android native (Gradle) lalu unggah sebagai artifact dengan nama yang stabil
+
+inputs:
+  working-directory:
+    description: Akar proyek
+    required: false
+    default: "."
+  variant:
+    description: Varian Gradle dengan huruf besar di awal (Debug, Release)
+    required: false
+    default: Debug
+  module:
+    description: Modul aplikasi
+    required: false
+    default: app
+  artifact-prefix:
+    description: Awalan nama artifact
+    required: false
+    default: editor-android
+  custom-identifier:
+    description: Pengenal tetap (nomor PR, kanal, dst.). Kosong = pr-N atau 7 karakter SHA
+    required: false
+  artifact-retention-days:
+    description: Lama artifact disimpan di GitHub
+    required: false
+    default: "7"
+
+outputs:
+  artifact-name:
+    description: Nama artifact yang diunggah
+    value: ${{ steps.names.outputs.artifact_name }}
+  artifact-id:
+    description: ID artifact
+    value: ${{ steps.upload.outputs.artifact-id }}
+  artifact-url:
+    description: URL artifact (perlu login)
+    value: ${{ steps.upload.outputs.artifact-url }}
+  apk-path:
+    description: Lokasi APK hasil build
+    value: ${{ steps.build.outputs.apk_path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Tentukan pengenal
+      id: resolve
+      shell: bash
+      env:
+        INPUT_ID: ${{ inputs.custom-identifier }}
+        EVENT: ${{ github.event_name }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        set -euo pipefail
+        IDENTIFIER="$INPUT_ID"
+        if [[ -z "$IDENTIFIER" ]]; then
+          if [[ "$EVENT" == "pull_request" ]]; then
+            IDENTIFIER="pr-${PR_NUMBER}"
+          else
+            IDENTIFIER="${GITHUB_SHA::7}"
+          fi
+        fi
+        echo "identifier=$IDENTIFIER" >> "$GITHUB_OUTPUT"
+
+    - name: Build APK
+      id: build
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        VARIANT: ${{ inputs.variant }}
+        MODULE: ${{ inputs.module }}
+      run: |
+        set -euo pipefail
+        VARIANT_LOWER="$(echo "$VARIANT" | tr '[:upper:]' '[:lower:]')"
+        TASK=":${MODULE}:assemble${VARIANT}"
+
+        if [ -x ./gradlew ]; then GRADLE=./gradlew; else GRADLE=gradle; fi
+        "$GRADLE" "$TASK" --no-daemon --stacktrace
+
+        OUTPUT_ROOT="${MODULE}/build/outputs/apk"
+        SEARCH_DIR="$OUTPUT_ROOT"
+        if [[ -d "$OUTPUT_ROOT/$VARIANT_LOWER" ]]; then SEARCH_DIR="$OUTPUT_ROOT/$VARIANT_LOWER"; fi
+
+        APK_PATH="$(find "$SEARCH_DIR" -type f -name '*.apk' ! -name '*androidTest*' | sort | head -n1 || true)"
+        if [[ -z "$APK_PATH" ]]; then
+          echo "::error::APK tidak ditemukan di $SEARCH_DIR"
+          exit 1
+        fi
+        echo "apk_path=$(pwd)/$APK_PATH" >> "$GITHUB_OUTPUT"
+
+    - name: Susun nama artifact
+      id: names
+      shell: bash
+      env:
+        VARIANT: ${{ inputs.variant }}
+        PREFIX: ${{ inputs.artifact-prefix }}
+        IDENTIFIER: ${{ steps.resolve.outputs.identifier }}
+      run: |
+        set -euo pipefail
+        V="$(echo "$VARIANT" | tr '[:upper:]' '[:lower:]')"
+        echo "artifact_name=${PREFIX}-${V}-${IDENTIFIER}" >> "$GITHUB_OUTPUT"
+
+    - name: Unggah artifact
+      id: upload
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.names.outputs.artifact_name }}
+        path: ${{ steps.build.outputs.apk_path }}
+        if-no-files-found: error
+        retention-days: ${{ inputs.artifact-retention-days }}

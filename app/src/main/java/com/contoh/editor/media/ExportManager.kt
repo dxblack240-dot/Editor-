@@ -182,12 +182,14 @@ class ExportManager(private val context: Context) {
                 miBuilder.setClippingConfiguration(clip)
             }
             val clipEffects = project.effects.filter { it.clipId == c.id }
-            val mappedEffects = EffectSpecMapper.buildVideoEffects(c, clipEffects)
+            val mappedEffects = EffectSpecMapper.buildVideoEffects(
+                c, clipEffects, project.keyframes, w.toFloat() / h.toFloat(),
+            )
             val videoEffects = buildList {
                 add(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT))
                 addAll(mappedEffects)
-                if (!c.isImage && c.effectiveSpeed != 1.0f) {
-                    @Suppress("DEPRECATION") // masih berfungsi; migrasi ke EditedMediaItem.Builder.setSpeed(SpeedProvider) nanti
+                if (!c.isImage && c.speedCurve.size < 2 && c.effectiveSpeed != 1.0f) {
+                    @Suppress("DEPRECATION") // kecepatan tetap; kurva memakai SpeedProvider di bawah
                     add(SpeedChangeEffect(c.effectiveSpeed))
                 }
                 if (allOverlays.isNotEmpty()) {
@@ -204,6 +206,9 @@ class ExportManager(private val context: Context) {
             }
             val fx = Effects(audioProcessors, videoEffects)
             val builder = EditedMediaItem.Builder(miBuilder.build()).setEffects(fx).setFrameRate(fps)
+            if (!c.isImage && c.speedCurve.size >= 2) {
+                builder.setSpeed(CurveSpeedProvider(c)) // kurva kecepatan nyata (video + audio)
+            }
             builder.build()
         }
         if (items.isEmpty()) { trySend(ExportState.Failed("kosong")); close(); return@callbackFlow }
@@ -241,15 +246,17 @@ class ExportManager(private val context: Context) {
         val listener = object : Transformer.Listener {
             override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                 main.removeCallbacks(poll)
+                transformer = null // lepas referensi agar ekspor berikutnya mulai bersih
                 Thread {
                     val uri = runCatching { saveToGallery(out) }.getOrNull()
                     out.delete()
                     trySend(if (uri != null) ExportState.Done(uri) else ExportState.Failed("simpan"))
                     close()
-                }.start()
+                }.apply { name = "export-save"; isDaemon = true }.start()
             }
             override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                 main.removeCallbacks(poll)
+                transformer = null
                 out.delete()
                 trySend(ExportState.Failed(exportException.errorCodeName))
                 close()
@@ -265,6 +272,7 @@ class ExportManager(private val context: Context) {
                     .build()
                 tBuilder.setEncoderFactory(encFactory)
             }
+            transformer?.cancel() // ekspor sebelumnya yang belum dilepas
             val t = tBuilder.build()
             transformer = t
             val hdrMode = if (hdrEnabled) Composition.HDR_MODE_KEEP_HDR else Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL

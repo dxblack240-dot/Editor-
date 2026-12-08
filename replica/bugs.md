@@ -32,3 +32,9 @@ Belum ada bug TERKONFIRMASI: aplikasi belum dijalankan. Per aturan replica-test,
 - `ChromaKeyShaderProgram` pada Media3 `1.5.1`: perlu diverifikasi di perangkat apakah `GlProgram` menerima `#version 100` dengan `aFramePosition` pada versi Media3 yang digunakan.
 - `MlKitPersonSegmenter` menggunakan API beta (`16.0.0-beta6`): penggabungan masker ke frame video Media3 secara real-time belum dihubungkan ke pipeline OpenGL.
 - `Composition.Builder(sequences).setHdrMode(...)`: pastikan perangkat mendukung 10-bit HEVC saat memilih HDR; jika encoder menolak, fallback SDR diperlukan.
+
+## To check M7 (dugaan dari membaca kode, belum direproduksi)
+- `MotionTransformation`/`MotionFade`: pastikan waktu presentasi di ExoPlayer preview dan Transformer sama-sama dimulai dari 0 per klip (ada `ClippingConfiguration`).
+- `RgbMatrix` hanya mengubah RGB; opasitas dirender sebagai pudar ke hitam, bukan transparan.
+- `CurveSpeedProvider`: 24 segmen tetap; periksa audio tetap sinkron pada kurva ekstrem (4x ke 0,3x).
+- Reverse, komposisi overlay di ekspor, dan transisi tumpang-tindih tetap belum ada.

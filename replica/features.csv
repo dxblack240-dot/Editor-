@@ -20,11 +20,11 @@ Progres ekspor dan simpan ke galeri,ekspor,must,yes,yes,M3/M5: ExportService for
 Share sheet Android setelah ekspor,ekspor,must,yes,yes,Intent ACTION_SEND. Belum diuji di HP
 Track overlay (video atau foto di atas video utama),timeline,should,yes,partial,M4: track overlay + gestur posisi/skala/rotasi/opasitas di preview; komposisi video overlay di ekspor Transformer belum
 Kecepatan konstan 0.1x sampai 100x,kecepatan,should,yes,yes,M4: S05 slider 0.1x-100x + durasi timeline menyesuaikan + SpeedChangeEffect di ekspor. Belum diuji di HP
-Kurva kecepatan (speed curve),kecepatan,should,yes,partial,M4: S05 editor titik kurva & 5 preset orisinal; preview/ekspor masih memakai kecepatan rata-rata
+Kurva kecepatan (speed curve),kecepatan,should,yes,yes,"M7: SpeedCurve (integral 1/kecepatan), CurveSpeedProvider di ekspor, kecepatan preview mengikuti kurva. Belum diuji di HP"
 Freeze frame,kecepatan,should,yes,yes,M4: menyisipkan klip beku 3 dtk termasuk di tepi klip; tes unit ada. Belum diuji di HP
 Reverse (putar mundur),kecepatan,should,yes,partial,M4: flag isReversed & tombol S05 ada; decode/ekspor mundur nyata butuh pra-render frame
-Transisi antar klip,transisi,should,yes,partial,M4: S15 8+ preset orisinal + tombol sambung + durasi; render lintas-klip di preview/Transformer belum
-Animasi klip (masuk/keluar/kombinasi),animasi,should,yes,partial,M4: S16 tab Masuk/Keluar/Kombinasi + durasi di clip_effects; animasi per-frame belum dihubungkan ke render
+Transisi antar klip,transisi,should,yes,partial,M7: efek keluar klip (pudar/geser/zoom) per-frame; tumpang-tindih dua klip sekaligus belum
+Animasi klip (masuk/keluar/kombinasi),animasi,should,yes,yes,M7: ClipMotion + MotionTransformation/MotionFade per-frame di preview & ekspor (klip utama; opasitas = pudar ke hitam). Belum diuji di HP
 Efek visual (video effects) dari pustaka kecil buatan sendiri,efek,should,yes,partial,M4: S13 8+ preset orisinal; blur/pixelate/shake masih versi ringan tanpa shader GLSL penuh
 Filter warna,efek,should,yes,yes,M4: S14 11 filter orisinal + intensitas lewat EffectSpecMapper (preview & ekspor sama). Belum diuji di HP
 Adjust warna (kecerahan; kontras; saturasi),efek,should,yes,yes,M4: S14 6 parameter (kecerahan/kontras/saturasi/eksposur/suhu lewat EffectSpecMapper; ketajaman butuh shader). Belum diuji di HP
@@ -33,7 +33,7 @@ Auto captions dari ucapan,teks,should,yes,partial,"M5: pipeline 30dtk mono 16kHz
 Edit teks hasil auto captions,teks,should,yes,yes,"M5: edit isi, geser waktu, gabung baris (mergeTextWithNext), dan belah baris (splitTextLine) di S07. Belum diuji di HP"
 Voiceover rekam dari mikrofon,audio,should,yes,yes,M5: VoiceoverRecorder + MicLevelMeter + izin RECORD_AUDIO di S11. Belum diuji di HP
 Fade in dan fade out audio,audio,should,yes,yes,"M5: fadeInMs/fadeOutMs di Room, slider di S09 AudioPanel, dan GainAudioProcessor saat ekspor. Belum diuji di HP"
-Keyframe animasi,keyframe,should,yes,partial,"M5: tabel Room keyframes, KeyframeEvaluator linear/ease, dan S18 UI selesai; animasi per-frame di preview/ekspor belum dihubungkan"
+Keyframe animasi,keyframe,should,yes,partial,M7: posisi/skala/rotasi/opasitas klip utama per-frame di preview & ekspor; keyframe teks/stiker belum dihubungkan
 Ekspor sampai 4K dengan pilihan fps,ekspor,should,yes,yes,M5: EncoderCapabilities cek 4K & fps (24/30/60) + bitrate di S19 & ExportManager. Belum diuji di HP
 Impor font lokal,teks,should,yes,yes,M5: FontImporter (.ttf/.otf) + validasi rusak + tabel user_fonts + render preview & ekspor. Belum diuji di HP
 Template gaya teks (preset),teks,should,yes,yes,M5: 8 template gaya teks orisinal di VisualCatalog + S07. Belum diuji di HP

@@ -1,15 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="editor_bg">#0F172A</color>
+    <color name="editor_bg">#0E0F12</color>
 
-    <!-- Tema utama setelah layar pembuka selesai. Gelap saja, sama dengan AppTheme di Compose. -->
     <style name="Theme.Editor" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/editor_bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <!-- Layar pembuka (androidx.core:core-splashscreen): latar gelap + logo E, tanpa animasi tambahan. -->
     <style name="Theme.Editor.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/editor_bg</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>

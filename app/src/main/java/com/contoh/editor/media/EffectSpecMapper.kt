@@ -10,6 +10,9 @@ import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.ScaleAndRotateTransformation
 import com.contoh.editor.domain.Clip
 import com.contoh.editor.domain.ClipEffect
+import com.contoh.editor.domain.ClipMotion
+import com.contoh.editor.domain.Keyframe
+import com.contoh.editor.domain.TrackKind
 import com.contoh.editor.domain.EffectKind
 import com.contoh.editor.domain.SpeedPoint
 import com.contoh.editor.domain.TemplateSlot
@@ -171,7 +174,16 @@ object VisualCatalog {
  */
 @UnstableApi
 object EffectSpecMapper {
-    fun buildVideoEffects(clip: Clip, clipEffects: List<ClipEffect>): List<Effect> {
+    /**
+     * @param keyframes keyframe proyek (dipakai untuk gerak per-frame klip utama)
+     * @param aspect lebar/tinggi keluaran, supaya rotasi tidak miring
+     */
+    fun buildVideoEffects(
+        clip: Clip,
+        clipEffects: List<ClipEffect>,
+        keyframes: List<Keyframe> = emptyList(),
+        aspect: Float = 9f / 16f,
+    ): List<Effect> {
         val out = mutableListOf<Effect>()
 
         // 1. Adjust warna (kecerahan, kontras, saturasi, eksposur, suhu, ketajaman)
@@ -258,6 +270,13 @@ object EffectSpecMapper {
             val tol = chroma.params["tolerance"] ?: 0.25f
             val soft = chroma.params["softness"] ?: 0.08f
             out.add(ChromaKeyGlEffect(color, tol, soft))
+        }
+
+        // 5. Gerak per-frame: keyframe, animasi masuk/keluar/kombinasi, transisi keluar.
+        //    Hanya klip utama; klip overlay digerakkan lewat gestur preview.
+        if (clip.trackKind == TrackKind.MAIN && ClipMotion.hasMotion(clip.id, keyframes, clipEffects)) {
+            out.add(MotionTransformation(clip, keyframes, clipEffects, aspect))
+            out.add(MotionFade(clip, keyframes, clipEffects))
         }
 
         return out

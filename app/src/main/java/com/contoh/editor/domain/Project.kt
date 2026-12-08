@@ -120,7 +120,7 @@ data class Clip(
 
     val effectiveSpeed: Float
         get() = if (speedCurve.size >= 2) {
-            speedCurve.map { it.speed }.average().toFloat().coerceIn(0.1f, 100f)
+            SpeedCurve.effectiveSpeed(speedCurve) // integral 1/kecepatan, bukan rata-rata
         } else {
             speed.coerceIn(0.1f, 100f)
         }

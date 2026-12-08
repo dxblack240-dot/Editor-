@@ -102,3 +102,12 @@ Catatan jujur:
 - Ikon peluncur adaptif + ikon satu warna (Android 13) di res/drawable dan res/mipmap-anydpi-v26; layar pembuka lewat core-splashscreen (themes.xml, MainActivity).
 - HomeScreen: sampul, kartu proyek, keadaan kosong. Aset toko: store/ikon-512.png, store/sampul-1024x500.png.
 - BELUM dikompilasi dan BELUM dicoba di perangkat. Periksa: versi core-splashscreen, tampilan di HP 375px dan landscape, mode gelap sistem, ukuran font terbesar.
+
+## M7 (2026-12-08): penyempurnaan memakai skills agent-skills
+- Skill yang dipakai (hanya yang berlaku untuk aplikasi Android native; skill React Native/Expo/TV tidak berlaku): `github-actions`, `react-native-best-practices` (bagian native Android: R8, 16 KB, memori, thread), `writing-user-docs`.
+- Urutan mengikuti prioritas skill: ukuran/R8 -> alignment 16 KB -> memori & thread -> CI -> dokumentasi.
+- Fitur: kurva kecepatan eksak (`SpeedCurve`, integral 1/kecepatan; sebelumnya rata-rata aritmetika yang salah), `CurveSpeedProvider` di ekspor, gerak per-frame (`ClipMotion`, `MotionTransformation`, `MotionFade`) untuk keyframe, animasi, dan transisi keluar. Efek preview kini ikut berganti saat klip aktif berpindah (menutup dugaan bug M4).
+- Memori/thread: `ExportManager` melepas referensi `Transformer` setelah selesai/gagal, membatalkan sisa ekspor sebelum memulai baru, dan thread simpan diberi nama + daemon.
+- Build: `useLegacyPackaging = false` (.so selaras 16 KB), lint tidak menggagalkan build.
+- CI: composite action `.github/actions/github-actions/android-build`, `build.yml` (test+lint -> APK -> ringkasan artifact, concurrency, permissions minimal), `release.yml` (cek `zipalign -P 16`, unggah mapping R8).
+- Verifikasi: logika murni Kotlin (`SpeedCurve`, `ClipMotion`) dikompilasi dan dijalankan di luar Android (10 pengecekan lulus). Kode Media3/Compose BELUM dikompilasi (tidak ada Android SDK/jaringan di sini); `MotionEffects.kt` memakai `MatrixTransformation`, `RgbMatrix`, `SpeedProvider`, `EditedMediaItem.Builder.setSpeed`, periksa nama API pada Media3 1.11.1.

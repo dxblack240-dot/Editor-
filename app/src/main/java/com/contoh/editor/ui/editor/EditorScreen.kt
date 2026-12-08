@@ -122,6 +122,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.contoh.editor.data.AppGraph
 import com.contoh.editor.domain.Clip
+import com.contoh.editor.domain.SpeedCurve
 import com.contoh.editor.domain.EditRules
 import com.contoh.editor.domain.EffectKind
 import com.contoh.editor.domain.KeyframeEvaluator
@@ -228,7 +229,12 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
         cs.forEachIndexed { i, c -> if (i < player.currentMediaItemIndex) acc += c.timelineDurationMs }
         val active = cs.getOrNull(player.currentMediaItemIndex)
         val spd = active?.effectiveSpeed ?: 1f
-        return acc + (player.currentPosition / spd).toLong()
+        val pos = player.currentPosition
+        return acc + if (active != null && active.speedCurve.size >= 2) {
+            SpeedCurve.timelineMsAtSource(active.speedCurve, active.durationMs, pos)
+        } else {
+            (pos / spd).toLong()
+        }
     }
 
     fun seekGlobal(ms: Long) {
@@ -236,7 +242,11 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
         val cs = clipsState.value
         for ((i, c) in cs.withIndex()) {
             if (ms < acc + c.timelineDurationMs || i == cs.lastIndex) {
-                val localSourceOffset = ((ms - acc).coerceIn(0, c.timelineDurationMs) * c.effectiveSpeed).toLong()
+                val localSourceOffset = if (c.speedCurve.size >= 2) {
+                    (SpeedCurve.sourceFractionAt(c.speedCurve, c.durationMs, (ms - acc).coerceAtLeast(0)) * c.durationMs).toLong()
+                } else {
+                    ((ms - acc).coerceIn(0, c.timelineDurationMs) * c.effectiveSpeed).toLong()
+                }
                 player.seekTo(i, localSourceOffset.coerceIn(0, c.durationMs))
                 player.volume = c.volume.coerceIn(0f, 1f)
                 player.setPlaybackSpeed(c.effectiveSpeed.coerceIn(0.1f, 100f))
@@ -256,6 +266,27 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
     }
 
     // Playlist utama + terapkan efek GPU bersama (EffectSpecMapper) untuk paritas preview vs ekspor.
+    val projectKeyframes = project?.keyframes ?: emptyList()
+    val aspectRatio = project?.let { it.aspectW.toFloat() / it.aspectH.toFloat() } ?: (9f / 16f)
+    var activeIndex by remember { mutableIntStateOf(0) }
+    DisposableEffect(player) {
+        val l = object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                activeIndex = player.currentMediaItemIndex // efek klip berikutnya dipasang ulang
+            }
+        }
+        player.addListener(l)
+        onDispose { player.removeListener(l) }
+    }
+    LaunchedEffect(activeIndex, mainClips, effects, projectKeyframes) {
+        val c = mainClips.getOrNull(activeIndex.coerceIn(0, (mainClips.size - 1).coerceAtLeast(0))) ?: return@LaunchedEffect
+        runCatching {
+            player.setVideoEffects(
+                EffectSpecMapper.buildVideoEffects(c, effects.filter { it.clipId == c.id }, projectKeyframes, aspectRatio),
+            )
+        }
+    }
+
     LaunchedEffect(mainClips, effects, decodeError) {
         decodeError = false
         if (mainClips.isEmpty()) { player.clearMediaItems(); return@LaunchedEffect }
@@ -272,7 +303,9 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
         )
         val activeIdx = player.currentMediaItemIndex.coerceIn(0, mainClips.lastIndex)
         val activeClip = mainClips[activeIdx]
-        val mapped = EffectSpecMapper.buildVideoEffects(activeClip, effects.filter { it.clipId == activeClip.id })
+        val mapped = EffectSpecMapper.buildVideoEffects(
+            activeClip, effects.filter { it.clipId == activeClip.id }, projectKeyframes, aspectRatio,
+        )
         runCatching { player.setVideoEffects(mapped) }
         player.prepare()
         seekGlobal(position.coerceIn(0, total))
@@ -321,7 +354,13 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
             val curIdx = player.currentMediaItemIndex
             clipsState.value.getOrNull(curIdx)?.let { c ->
                 player.volume = c.volume.coerceIn(0f, 1f)
-                player.setPlaybackSpeed(c.effectiveSpeed.coerceIn(0.1f, 100f))
+                val speed = if (c.speedCurve.size >= 2 && c.sourceOutMs > c.sourceInMs) {
+                    val frac = (player.currentPosition.toFloat() / c.durationMs).coerceIn(0f, 1f)
+                    SpeedCurve.speedAt(c.speedCurve, frac) // kecepatan mengikuti kurva, sama dengan ekspor
+                } else {
+                    c.effectiveSpeed
+                }
+                player.setPlaybackSpeed(speed.coerceIn(0.1f, 100f))
             }
             scroll.scrollTo((position * pxPerMs).toInt())
             delay(50)

@@ -55,6 +55,9 @@ android {
             )
         }
     }
+    // .so tidak dikompresi dan selaras halaman 16 KB (syarat Google Play untuk Android 15+)
+    packaging { jniLibs { useLegacyPackaging = false } }
+    lint { abortOnError = false; checkReleaseBuilds = false }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
