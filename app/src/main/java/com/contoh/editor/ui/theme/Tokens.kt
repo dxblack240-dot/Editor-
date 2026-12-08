@@ -7,15 +7,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object Tokens {
-    val bg = Color(0xFF0E0F12)
-    val surface = Color(0xFF16181D)
-    val surfaceRaised = Color(0xFF1F2229)
-    val border = Color(0xFF2C313B)
-    val borderInput = Color(0xFF7A8394)
-    val text = Color(0xFFF3F4F6)
-    val textMuted = Color(0xFFA4ABB8)
-    val accent = Color(0xFF8FA3FF)
-    val onAccent = Color(0xFF0B0D14)
+    val bg = Color(0xFF0F172A)
+    val surface = Color(0xFF192134)
+    val surfaceRaised = Color(0xFF232D45)
+    val border = Color(0xFF2F3B57)
+    val borderInput = Color(0xFF8391AB)
+    val text = Color(0xFFF8FAFC)
+    val textMuted = Color(0xFFA7B3C7)
+    val accent = Color(0xFFF472B6)
+    val onAccent = Color(0xFF000000)
     val danger = Color(0xFFFF7A7A)
     val onDanger = Color(0xFF1A0A0A)
     val success = Color(0xFF5FD38D)
@@ -23,10 +23,12 @@ object Tokens {
     val premium = Color(0xFFE6C26A)
     val onPremium = Color(0xFF1B1608)
     val playhead = Color(0xFFFFFFFF)
-    val trackVideo = Color(0xFF26345C)
-    val trackOverlay = Color(0xFF4B3366)
+    val trackVideo = Color(0xFF1E3A8A)
+    val trackOverlay = Color(0xFF5B2A6E)
     val trackText = Color(0xFF5A4520)
     val trackAudio = Color(0xFF1D4D42)
+    val accentAlt = Color(0xFF60A5FA)
+    val onAccentAlt = Color(0xFF000000)
 }
 
 object Spacing {

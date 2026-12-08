@@ -95,3 +95,10 @@ Catatan jujur:
   - Catatan jujur: 3 fitur (`Cutout orang`, `Slow motion optical flow`, `Stabilisasi video`) dicatat sebagai `partial`. Kode belum dikompilasi/diuji di HP.
 - **Tahap 5 (/replica-test):** `replica/test-plan.md` diperbarui dengan kasus uji M6 (termasuk uji performa HP menengah dan 3 kondisi klip Cutout), dan 3 tes unit baru (deteksi jeda, onset beat, template berslot) ditambahkan ke `EditCommandsTest.kt`. 0 bug terkonfirmasi karena kode belum dijalankan.
 - **Tahap 6 (/replica-diff):** `parity.py` dijalankan -> Skor paritas keseluruhan **91.0 / 100** (48 fitur dihitung; **19 dari 19 `must-have` selesai**, 0 fitur berstatus `no`; 6 fitur M6 selesai penuh `yes` dan 3 dicatat jujur `partial`; 3 fitur keputusan produk di-`skip`). Laporan disimpan di `replica/parity.md`.
+
+## Tampilan baru (skill ui-ux-pro-max)
+- Urutan skill: analisis kebutuhan -> `--design-system` (disimpan di design-system/editor/MASTER.md) -> pencarian pendukung (ux, ikon, tipografi) -> panduan stack jetpack-compose -> daftar periksa sebelum kirim.
+- Palet baru di replica/design/tokens.json (Dark OLED, aksen merah muda #F472B6, biru #60A5FA). `python3 contrast.py tokens.json`: 40 pasangan, 0 gagal. Tokens.kt dihasilkan ulang.
+- Ikon peluncur adaptif + ikon satu warna (Android 13) di res/drawable dan res/mipmap-anydpi-v26; layar pembuka lewat core-splashscreen (themes.xml, MainActivity).
+- HomeScreen: sampul, kartu proyek, keadaan kosong. Aset toko: store/ikon-512.png, store/sampul-1024x500.png.
+- BELUM dikompilasi dan BELUM dicoba di perangkat. Periksa: versi core-splashscreen, tampilan di HP 375px dan landscape, mode gelap sistem, ukuran font terbesar.
