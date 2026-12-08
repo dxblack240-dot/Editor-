@@ -78,6 +78,6 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.mlkit.segmentation.selfie)
-    implementation(libs.mlkit.object.detection)
+    implementation(libs.mlkit.`object`.detection)
     testImplementation(libs.junit)
 }
