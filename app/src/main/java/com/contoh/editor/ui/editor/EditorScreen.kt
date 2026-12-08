@@ -106,6 +106,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -122,6 +124,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.contoh.editor.data.AppGraph
 import com.contoh.editor.domain.Clip
+import com.contoh.editor.domain.ClipMotion
 import com.contoh.editor.domain.SpeedCurve
 import com.contoh.editor.domain.EditRules
 import com.contoh.editor.domain.EffectKind
@@ -150,6 +153,7 @@ import com.contoh.editor.ui.theme.TimecodeStyle
 import com.contoh.editor.ui.theme.Tokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 private const val MIN_DP_PER_SEC = 20f
@@ -278,16 +282,11 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
         player.addListener(l)
         onDispose { player.removeListener(l) }
     }
-    LaunchedEffect(activeIndex, mainClips, effects, projectKeyframes) {
-        val c = mainClips.getOrNull(activeIndex.coerceIn(0, (mainClips.size - 1).coerceAtLeast(0))) ?: return@LaunchedEffect
-        runCatching {
-            player.setVideoEffects(
-                EffectSpecMapper.buildVideoEffects(c, effects.filter { it.clipId == c.id }, projectKeyframes, aspectRatio),
-            )
-        }
+    val mainClipsSignature = remember(mainClips) {
+        mainClips.joinToString("|") { "${it.id}:${it.uri}:${it.sourceInMs}:${it.sourceOutMs}:${it.isImage}:${it.effectiveSpeed}" }
     }
 
-    LaunchedEffect(mainClips, effects, decodeError) {
+    LaunchedEffect(mainClipsSignature, decodeError) {
         decodeError = false
         if (mainClips.isEmpty()) { player.clearMediaItems(); return@LaunchedEffect }
         player.setMediaItems(
@@ -309,6 +308,22 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
         runCatching { player.setVideoEffects(mapped) }
         player.prepare()
         seekGlobal(position.coerceIn(0, total))
+    }
+
+    // Terapkan ulang efek secara real-time saat filter/adjust/efek/keyframe berubah (termasuk saat dijeda)
+    LaunchedEffect(activeIndex, effects, projectKeyframes, aspectRatio) {
+        if (mainClips.isEmpty()) return@LaunchedEffect
+        val c = mainClips.getOrNull(activeIndex.coerceIn(0, mainClips.lastIndex)) ?: return@LaunchedEffect
+        val wasPlaying = player.isPlaying
+        val mapped = EffectSpecMapper.buildVideoEffects(
+            c, effects.filter { it.clipId == c.id }, projectKeyframes, aspectRatio,
+        )
+        runCatching {
+            player.setVideoEffects(mapped)
+            player.prepare()
+            seekGlobal(position.coerceIn(0, total))
+            if (wasPlaying) player.play()
+        }
     }
 
     LaunchedEffect(audioItems) {
@@ -475,6 +490,36 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                             factory = { PlayerView(it).apply { this.player = player; useController = false } },
                             modifier = Modifier.fillMaxSize(),
                         )
+                        // Real-time beat-flash overlay untuk efek Jedag-Jedug & Flash
+                        val activeClipAtPos = remember(mainClips, position) {
+                            var acc = 0L
+                            var found: Pair<Clip, Long>? = null
+                            for (mc in mainClips) {
+                                val d = mc.timelineDurationMs
+                                if (position < acc + d) {
+                                    found = mc to (position - acc)
+                                    break
+                                }
+                                acc += d
+                            }
+                            found
+                        }
+                        val flashAlpha = remember(activeClipAtPos, effects) {
+                            val (clipNow, localMs) = activeClipAtPos ?: return@remember 0f
+                            val fx = effects.firstOrNull {
+                                it.clipId == clipNow.id && it.kind == EffectKind.EFFECT &&
+                                    (it.presetKey == "jj_flash_strobe" || it.presetKey == "flash_pulse")
+                            } ?: return@remember 0f
+                            val phase = (localMs % 468L) / 468f
+                            (1f - phase).pow(3.2f) * 0.42f * fx.intensity.coerceIn(0.2f, 1.2f)
+                        }
+                        if (flashAlpha > 0.01f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.White.copy(alpha = flashAlpha.coerceIn(0f, 0.55f))),
+                            )
+                        }
                         BoxWithConstraints(Modifier.fillMaxSize()) {
                             val canvasW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
                             val canvasH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
@@ -534,14 +579,31 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                                 var dragX by remember(t.id, t.posX) { mutableFloatStateOf(t.posX) }
                                 var dragY by remember(t.id, t.posY) { mutableFloatStateOf(t.posY) }
                                 val customFont = userFonts.firstOrNull { it.id == t.fontKey || it.filePath == t.fontKey }
+                                val fontEnum = TextFontKey.fromKey(t.fontKey)
                                 val family = if (customFont != null) {
                                     runCatching { FontFamily(Typeface.createFromFile(customFont.filePath)) }.getOrElse { FontFamily.SansSerif }
                                 } else {
-                                    when (TextFontKey.fromKey(t.fontKey)) {
-                                        TextFontKey.SANS -> FontFamily.SansSerif
-                                        TextFontKey.SERIF -> FontFamily.Serif
+                                    when (fontEnum) {
+                                        TextFontKey.SANS, TextFontKey.BOLD_DISPLAY, TextFontKey.IMPACT,
+                                        TextFontKey.NEON_THIN, TextFontKey.CONDENSED, TextFontKey.ROUNDED -> FontFamily.SansSerif
+                                        TextFontKey.SERIF, TextFontKey.EDITORIAL_ITALIC -> FontFamily.Serif
                                         TextFontKey.MONO -> FontFamily.Monospace
+                                        TextFontKey.CURSIVE -> FontFamily.Cursive
                                     }
+                                }
+                                val fontWeight = when (fontEnum) {
+                                    TextFontKey.BOLD_DISPLAY -> FontWeight.Bold
+                                    TextFontKey.IMPACT -> FontWeight.Black
+                                    TextFontKey.NEON_THIN -> FontWeight.Light
+                                    TextFontKey.ROUNDED -> FontWeight.Medium
+                                    else -> FontWeight.Normal
+                                }
+                                val fontStyle = if (fontEnum == TextFontKey.EDITORIAL_ITALIC) FontStyle.Italic else FontStyle.Normal
+                                val letterSp = when (fontEnum) {
+                                    TextFontKey.NEON_THIN -> 3.sp
+                                    TextFontKey.CONDENSED -> (-0.8).sp
+                                    TextFontKey.IMPACT -> 1.2.sp
+                                    else -> 0.sp
                                 }
                                 Box(
                                     modifier = Modifier
@@ -563,7 +625,7 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                                             activeSheet = ActiveSheet.TEXT
                                         },
                                 ) {
-                                    Text(t.content, color = Color(t.colorArgb), fontSize = t.sizeSp.sp, fontFamily = family)
+                                    Text(t.content, color = Color(t.colorArgb), fontSize = t.sizeSp.sp, fontFamily = family, fontWeight = fontWeight, fontStyle = fontStyle, letterSpacing = letterSp)
                                 }
                             }
 

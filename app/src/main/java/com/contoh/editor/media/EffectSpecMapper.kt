@@ -30,16 +30,30 @@ object VisualCatalog {
         Item("mono_classic", "Monokrom"),
         Item("vivid_pop", "Cerah"),
         Item("soft_pastel", "Pastel"),
-        Item("cinema_teal", "Sinema"),
+        Item("cinema_teal", "Sinema Teal"),
         Item("golden_hour", "Emas"),
-        Item("noir_high", "Kontras"),
-        Item("faded_film", "Film"),
+        Item("noir_high", "Noir Kontras"),
+        Item("faded_film", "Film Pudar"),
         Item("emerald", "Zamrud"),
+        Item("cyberpunk", "Cyberpunk"),
+        Item("vaporwave", "Vaporwave"),
+        Item("retro_90s", "Retro 90s"),
+        Item("sepia_warm", "Sepia Hangat"),
+        Item("dramatic", "Dramatis"),
+        Item("hdr_clear", "HDR Tajam"),
+        Item("night_city", "Malam Kota"),
+        Item("peach_glow", "Peach Lembut"),
+        Item("ice_crystal", "Es Kristal"),
     )
 
     // Minimal 8 efek visual orisinal
     val effects = listOf(
         Item("none", "Tanpa efek"),
+        Item("jj_bass_zoom", "JJ Zoom Bass"),
+        Item("jj_shake_beat", "JJ Guncang Beat"),
+        Item("jj_flash_strobe", "JJ Kilat Strobe"),
+        Item("jj_rgb_pulse", "JJ Denyut RGB"),
+        Item("jj_bounce_3d", "JJ Pantul 3D"),
         Item("blur", "Buram"),
         Item("glitch", "Geser RGB"),
         Item("vignette", "Vinyet"),
@@ -113,8 +127,59 @@ object VisualCatalog {
     )
 
 
-    // 3 template contoh buatan sendiri untuk mesin template berslot
+    // Template video CapCut-style termasuk 3 Template Jedag Jedug beat-sync
     val videoTemplates = listOf(
+        VideoTemplate(
+            id = "tpl_jj_bass_128",
+            name = "Jedag Jedug Bass 128 BPM",
+            description = "Hentakan zoom bass per ketukan dengan transisi kilat ala CapCut.",
+            aspectW = 9,
+            aspectH = 16,
+            slots = listOf(
+                TemplateSlot(0, "Intro Beat", 1_400L),
+                TemplateSlot(1, "Drop 1", 950L),
+                TemplateSlot(2, "Drop 2", 950L),
+                TemplateSlot(3, "Drop 3", 950L),
+                TemplateSlot(4, "Outro", 1_400L),
+            ),
+            defaultText = "BASS DROP",
+            effectKey = "jj_bass_zoom",
+            transitionKey = "flash",
+        ),
+        VideoTemplate(
+            id = "tpl_jj_kilat_4",
+            name = "Jedag Jedug Kilat Strobe",
+            description = "Potongan cepat 4 klip dengan efek guncang beat & kilat strobe.",
+            aspectW = 9,
+            aspectH = 16,
+            slots = listOf(
+                TemplateSlot(0, "Beat 1", 900L),
+                TemplateSlot(1, "Beat 2", 900L),
+                TemplateSlot(2, "Beat 3", 900L),
+                TemplateSlot(3, "Beat 4", 1_200L),
+            ),
+            defaultText = "VIBES",
+            effectKey = "jj_shake_beat",
+            transitionKey = "flash",
+        ),
+        VideoTemplate(
+            id = "tpl_jj_pantul_6",
+            name = "Jedag Jedug Pantul 3D",
+            description = "6 klip cepat dengan pantulan 3D dan transisi geser kiri.",
+            aspectW = 9,
+            aspectH = 16,
+            slots = listOf(
+                TemplateSlot(0, "Klip 1", 800L),
+                TemplateSlot(1, "Klip 2", 800L),
+                TemplateSlot(2, "Klip 3", 800L),
+                TemplateSlot(3, "Klip 4", 800L),
+                TemplateSlot(4, "Klip 5", 800L),
+                TemplateSlot(5, "Klip 6", 1_200L),
+            ),
+            defaultText = "PARTY MODE",
+            effectKey = "jj_bounce_3d",
+            transitionKey = "slide_left",
+        ),
         VideoTemplate(
             id = "tpl_sorotan_3",
             name = "Sorotan 3 Klip",
@@ -155,7 +220,7 @@ object VisualCatalog {
         ),
     )
 
-    // Stiker vektor/emoji orisinal
+    // Stiker kurasi lengkap (36 pilihan lintas kategori)
     val stickers = listOf(
         Item("⭐", "Bintang"),
         Item("❤️", "Hati"),
@@ -165,6 +230,34 @@ object VisualCatalog {
         Item("👍", "Jempol"),
         Item("💬", "Pesan"),
         Item("🎵", "Nada"),
+        Item("⚡", "Petir JJ"),
+        Item("💥", "Ledakan"),
+        Item("🎧", "Headset"),
+        Item("🎶", "Beat"),
+        Item("💃", "Dansa"),
+        Item("🕺", "Groove"),
+        Item("🪩", "Disko"),
+        Item("👑", "Mahkota"),
+        Item("💎", "Berlian"),
+        Item("🚀", "Roket"),
+        Item("💯", "100%"),
+        Item("😎", "Keren"),
+        Item("🤩", "Takjub"),
+        Item("🥳", "Rayakan"),
+        Item("😂", "Ngakak"),
+        Item("🥹", "Terharu"),
+        Item("🫶", "Love"),
+        Item("🙌", "Hore"),
+        Item("👏", "Tepuk"),
+        Item("🎬", "Aksi"),
+        Item("📸", "Kamera"),
+        Item("🌈", "Pelangi"),
+        Item("🌸", "Bunga"),
+        Item("🦋", "Kupu"),
+        Item("☀️", "Cerah"),
+        Item("🌙", "Bulan"),
+        Item("➡️", "Panah"),
+        Item("📍", "Lokasi"),
     )
 }
 
@@ -242,6 +335,43 @@ object EffectSpecMapper {
                 "emerald" -> {
                     out.add(RgbAdjustment.Builder().setGreenScale(1f + 0.25f * k).setRedScale(1f - 0.1f * k).build())
                 }
+                "cyberpunk" -> {
+                    out.add(RgbAdjustment.Builder().setRedScale(1f + 0.22f * k).setBlueScale(1f + 0.28f * k).setGreenScale(1f - 0.08f * k).build())
+                    out.add(Contrast(0.28f * k))
+                }
+                "vaporwave" -> {
+                    out.add(RgbAdjustment.Builder().setRedScale(1f + 0.20f * k).setBlueScale(1f + 0.24f * k).build())
+                    out.add(HslAdjustment.Builder().adjustSaturation(25f * k).build())
+                }
+                "retro_90s" -> {
+                    out.add(RgbAdjustment.Builder().setRedScale(1f + 0.14f * k).setGreenScale(1f + 0.08f * k).setBlueScale(1f - 0.16f * k).build())
+                    out.add(Contrast(-0.12f * k))
+                }
+                "sepia_warm" -> {
+                    out.add(HslAdjustment.Builder().adjustSaturation(-55f * k).build())
+                    out.add(RgbAdjustment.Builder().setRedScale(1f + 0.22f * k).setGreenScale(1f + 0.08f * k).setBlueScale(1f - 0.18f * k).build())
+                }
+                "dramatic" -> {
+                    out.add(Contrast(0.38f * k))
+                    out.add(HslAdjustment.Builder().adjustSaturation(-20f * k).build())
+                }
+                "hdr_clear" -> {
+                    out.add(Contrast(0.26f * k))
+                    out.add(HslAdjustment.Builder().adjustSaturation(32f * k).build())
+                }
+                "night_city" -> {
+                    out.add(Brightness(-0.08f * k))
+                    out.add(RgbAdjustment.Builder().setBlueScale(1f + 0.24f * k).build())
+                    out.add(Contrast(0.22f * k))
+                }
+                "peach_glow" -> {
+                    out.add(Brightness(0.08f * k))
+                    out.add(RgbAdjustment.Builder().setRedScale(1f + 0.18f * k).setGreenScale(1f + 0.06f * k).setBlueScale(1f - 0.08f * k).build())
+                }
+                "ice_crystal" -> {
+                    out.add(Brightness(0.06f * k))
+                    out.add(RgbAdjustment.Builder().setBlueScale(1f + 0.28f * k).setGreenScale(1f + 0.08f * k).setRedScale(1f - 0.12f * k).build())
+                }
             }
         }
 
@@ -253,6 +383,7 @@ object EffectSpecMapper {
                 "mirror_h" -> out.add(ScaleAndRotateTransformation.Builder().setScale(-1f, 1f).build())
                 "vignette" -> out.add(Contrast(0.25f * k))
                 "glitch" -> out.add(RgbAdjustment.Builder().setRedScale(1f + 0.35f * k).setBlueScale(1f - 0.25f * k).build())
+                "jj_rgb_pulse" -> out.add(RgbAdjustment.Builder().setRedScale(1f + 0.25f * k).setBlueScale(1f + 0.20f * k).build())
                 "flash_pulse" -> out.add(Brightness(0.28f * k))
                 "edge_glow" -> out.add(Contrast(0.35f * k))
                 "blur", "pixelate", "shake" -> {

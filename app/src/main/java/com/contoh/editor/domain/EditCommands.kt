@@ -569,10 +569,21 @@ object EditCommands {
         } else {
             p.textItems
         }
+        val tplEffects = buildList {
+            slottedClips.forEachIndexed { idx, c ->
+                template.effectKey?.let { ek ->
+                    add(ClipEffect(clipId = c.id, kind = EffectKind.EFFECT, presetKey = ek, intensity = 0.9f))
+                }
+                if (idx < slottedClips.lastIndex && template.transitionKey != null) {
+                    add(ClipEffect(clipId = c.id, kind = EffectKind.TRANSITION_OUT, presetKey = template.transitionKey, durationMs = 280L))
+                }
+            }
+        }
         return p.copy(
             aspectW = template.aspectW,
             aspectH = template.aspectH,
             clips = slottedClips,
+            effects = tplEffects,
             textItems = texts,
         )
     }

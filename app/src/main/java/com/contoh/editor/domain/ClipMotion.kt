@@ -1,6 +1,7 @@
 package com.contoh.editor.domain
 
 import kotlin.math.PI
+import kotlin.math.pow
 import kotlin.math.sin
 
 /** Hasil evaluasi gerak satu klip pada satu waktu. dx/dy = geser dalam fraksi lebar/tinggi bingkai. */
@@ -32,7 +33,8 @@ object ClipMotion {
 
     private fun ClipEffect.isMotionKind(): Boolean =
         kind == EffectKind.ANIMATION_IN || kind == EffectKind.ANIMATION_OUT ||
-            kind == EffectKind.ANIMATION_COMBO || kind == EffectKind.TRANSITION_OUT
+            kind == EffectKind.ANIMATION_COMBO || kind == EffectKind.TRANSITION_OUT ||
+            (kind == EffectKind.EFFECT && (presetKey.startsWith("jj_") || presetKey == "shake" || presetKey == "flash_pulse"))
 
     /**
      * @param localMs waktu pada timeline klip (0..[durationMs]), sudah memperhitungkan kecepatan
@@ -85,6 +87,36 @@ object ClipMotion {
                         "pulse_combo" -> scale *= 1f + 0.06f * sin(2f * PI.toFloat() * sec)
                         "sway_combo" -> rot += 3f * sin(2f * PI.toFloat() * sec / 1.5f)
                         "spin_combo" -> rot += 360f * (t % 3000L) / 3000f
+                    }
+                }
+                EffectKind.EFFECT -> {
+                    // Efek jedag-jedug beat-sync 128 BPM (siklus ~468 ms) dengan hentakan tajam & decay halus
+                    val beatMs = 468f
+                    val phase = (t % beatMs.toLong()) / beatMs // 0..1 per ketukan
+                    val hit = (1f - phase).pow(2.4f) * e.intensity.coerceIn(0.2f, 1.5f)
+                    val sec = t / 1000f
+                    when (e.presetKey) {
+                        "jj_bass_zoom" -> {
+                            scale *= 1f + 0.16f * hit
+                        }
+                        "jj_shake_beat", "shake" -> {
+                            dx += 0.028f * hit * sin(42f * sec)
+                            dy += 0.022f * hit * sin(33f * sec + 1.1f)
+                            rot += 2.8f * hit * sin(28f * sec)
+                        }
+                        "jj_flash_strobe", "flash_pulse" -> {
+                            scale *= 1f + 0.07f * hit
+                            opacity *= (1f - 0.25f * hit).coerceIn(0.55f, 1f)
+                        }
+                        "jj_rgb_pulse" -> {
+                            scale *= 1f + 0.11f * hit
+                            dx += 0.015f * hit * sin(30f * sec)
+                        }
+                        "jj_bounce_3d" -> {
+                            dy -= 0.045f * hit
+                            rot += 3.5f * hit * (if (((t / beatMs.toLong()) % 2L) == 0L) 1f else -1f)
+                            scale *= 1f + 0.12f * hit
+                        }
                     }
                 }
                 else -> Unit

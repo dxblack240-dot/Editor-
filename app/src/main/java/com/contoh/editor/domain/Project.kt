@@ -130,9 +130,16 @@ data class Clip(
 }
 
 enum class TextFontKey(val key: String, val label: String) {
-    SANS("builtin:sans", "Sans"),
-    SERIF("builtin:serif", "Serif"),
-    MONO("builtin:mono", "Mono");
+    SANS("builtin:sans", "Sans Bersih"),
+    BOLD_DISPLAY("builtin:bold_display", "Tebal Display"),
+    SERIF("builtin:serif", "Serif Klasik"),
+    EDITORIAL_ITALIC("builtin:editorial_italic", "Editorial Miring"),
+    MONO("builtin:mono", "Mono Kode"),
+    CURSIVE("builtin:cursive", "Tulisan Tangan"),
+    IMPACT("builtin:impact", "Impact Tebal"),
+    NEON_THIN("builtin:neon_thin", "Neon Tipis"),
+    CONDENSED("builtin:condensed", "Padat Rapat"),
+    ROUNDED("builtin:rounded", "Bulat Halus");
 
     companion object {
         fun fromKey(key: String): TextFontKey = entries.firstOrNull { it.key == key } ?: SANS
@@ -226,4 +233,6 @@ data class VideoTemplate(
     val aspectH: Int = 16,
     val slots: List<TemplateSlot>,
     val defaultText: String? = null,
+    val effectKey: String? = null,
+    val transitionKey: String? = null,
 )
