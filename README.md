@@ -1,2 +1,1 @@
-# Editor-
-Aplikasi cangcut
+
