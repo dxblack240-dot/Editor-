@@ -218,7 +218,10 @@ class EditCommandsTest {
         val ov = Clip(id = "ov1", uri = "content://ov", sourceDurationMs = 5_000)
         val pOv = EditCommands.addOverlayClip(p, ov, 8_000L)
         assertEquals(1, pOv.overlayClips.size)
-        assertEquals(10_000L, pOv.totalDurationMs) // durasi utama tetap 10 dtk
+        // Overlay 8_000 + 5_000 = 13_000 ms melewati durasi utama (10 dtk),
+        // jadi total timeline mengikuti akhir track terpanjang (lihat Project.totalDurationMs).
+        assertEquals(10_000L, pOv.mainClips.sumOf { it.timelineDurationMs })
+        assertEquals(13_000L, pOv.totalDurationMs)
 
         val pTr = EditCommands.transformOverlay(pOv, "ov1", posX = 2f, scale = 10f, opacity = -1f)
         val transformed = pTr.overlayClips.single()
