@@ -83,4 +83,6 @@ dependencies {
     implementation(libs.mlkit.segmentation.selfie)
     implementation(libs.mlkit.`object`.detection)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.core)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

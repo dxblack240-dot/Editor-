@@ -57,6 +57,10 @@ tests = [l.strip() for l in lines if re.match(r"^\S+ > \S+.* FAILED$", l.strip()
 HINTS = [
     (r"'when' expression must be exhaustive",
      "Ada `when` yang belum mencakup semua entri enum/sealed class. Tambahkan cabang yang disebut di pesan, atau `else ->`."),
+    (r"Unresolved reference 'runTest'|Unresolved reference 'test'",
+     "Library test belum ada: tambahkan `testImplementation(kotlinx-coroutines-test)` di app/build.gradle.kts."),
+    (r"Suspend function .* can only be called",
+     "Fungsi suspend dipanggil di luar coroutine. Di test, bungkus dengan `runTest { ... }`."),
     (r"Unresolved reference",
      "Nama tidak ditemukan: cek import, ejaan, atau dependency di libs.versions.toml."),
     (r"Type mismatch",

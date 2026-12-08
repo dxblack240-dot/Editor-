@@ -9,6 +9,7 @@ room = "2.7.2"
 mlkitSegmentation = "16.0.0-beta6"
 mlkitObjectDetection = "17.0.2"
 junit = "4.13.2"
+coroutines = "1.9.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -31,3 +32,5 @@ room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 mlkit-segmentation-selfie = { module = "com.google.mlkit:segmentation-selfie", version.ref = "mlkitSegmentation" }
 mlkit-object-detection = { module = "com.google.mlkit:object-detection", version.ref = "mlkitObjectDetection" }
 junit = { module = "junit:junit", version.ref = "junit" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

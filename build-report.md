@@ -1,14 +1,12 @@
 # ❌ Build GAGAL
 
-**Task gagal:** `:app:compileDebugKotlin`
+**Task gagal:** `:app:compileDebugUnitTestKotlin`
 
-## Error kode Kotlin (1)
+## Error kode Kotlin (2)
 
 | File | Baris | Masalah | Saran |
 |---|---|---|---|
-| `app/src/main/java/com/contoh/editor/media/ExportManager.kt` | 142:34 | 'when' expression must be exhaustive. Add the 'BOLD_DISPLAY', 'EDITORIAL_ITALIC', 'CURSIVE' branches or an 'else' branch. | Ada `when` yang belum mencakup semua entri enum/sealed class. Tambahkan cabang yang disebut di pesan, atau `else ->`. |
-
-## Penyebab dari Gradle
-> Execution failed for task ':app:compileDebugKotlin'. > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+| `app/src/test/java/com/contoh/editor/domain/JedagJedugAndDeleteTest.kt` | 6:27 | Unresolved reference 'test'. | Library test belum ada: tambahkan `testImplementation(kotlinx-coroutines-test)` di app/build.gradle.kts. |
+| `app/src/test/java/com/contoh/editor/domain/JedagJedugAndDeleteTest.kt` | 17:35 | Suspend function 'suspend fun save(project: Project): Unit' can only be called from a coroutine or another suspend function. | Fungsi suspend dipanggil di luar coroutine. Di test, bungkus dengan `runTest { ... }`. |
 
 **Cara memperbaiki:** klik anotasi merah di atas run (langsung ke baris kode), atau buka artifact `build-log` untuk log lengkap.
