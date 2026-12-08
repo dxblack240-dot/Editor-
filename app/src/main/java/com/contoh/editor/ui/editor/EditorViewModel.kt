@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.contoh.editor.data.ProjectRepository
 import com.contoh.editor.domain.AudioItem
+import com.contoh.editor.domain.BlendMode
+import com.contoh.editor.domain.ClipAspectMode
 import com.contoh.editor.domain.Clip
 import com.contoh.editor.domain.EditCommands
 import com.contoh.editor.domain.EffectKind
@@ -115,6 +117,31 @@ class EditorViewModel(private val projectId: String, private val repo: ProjectRe
 
     fun setOverlayTiming(clipId: String, startMs: Long) =
         edit { EditCommands.setOverlayTiming(it, clipId, startMs) }
+
+    fun setOverlayLayer(clipId: String, trackIndex: Int, zOrder: Int) = edit { p ->
+        p.copy(clips = p.clips.map { c ->
+            if (c.id != clipId) c else c.copy(trackIndex = trackIndex.coerceIn(1, 3), zOrder = zOrder.coerceAtLeast(1))
+        })
+    }
+
+    fun setOverlayBlendMode(clipId: String, blendMode: BlendMode) = edit { p ->
+        p.copy(clips = p.clips.map { c -> if (c.id != clipId) c else c.copy(blendMode = blendMode) })
+    }
+
+    fun setOverlayAspectMode(clipId: String, aspectMode: ClipAspectMode) = edit { p ->
+        p.copy(clips = p.clips.map { c -> if (c.id != clipId) c else c.copy(aspectMode = aspectMode) })
+    }
+
+    fun setOverlayCrop(clipId: String, left: Float, top: Float, right: Float, bottom: Float) = edit { p ->
+        p.copy(clips = p.clips.map { c ->
+            if (c.id != clipId) c else c.copy(
+                cropLeft = left.coerceIn(0f, 0.8f),
+                cropTop = top.coerceIn(0f, 0.8f),
+                cropRight = right.coerceIn(0.2f, 1f),
+                cropBottom = bottom.coerceIn(0.2f, 1f),
+            )
+        })
+    }
 
     fun setClipSpeed(clipId: String, speed: Float) =
         edit { EditCommands.setClipSpeed(it, clipId, speed) }

@@ -4,6 +4,8 @@ import androidx.media3.common.Effect
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Brightness
 import androidx.media3.effect.Contrast
+import androidx.media3.effect.Crop
+import androidx.media3.effect.GaussianBlur
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.RgbAdjustment
 import androidx.media3.effect.RgbMatrix
@@ -11,6 +13,7 @@ import androidx.media3.effect.ScaleAndRotateTransformation
 import com.contoh.editor.domain.Clip
 import com.contoh.editor.domain.ClipEffect
 import com.contoh.editor.domain.ClipMotion
+import com.contoh.editor.domain.EffectConfigurationResolver
 import com.contoh.editor.domain.Keyframe
 import com.contoh.editor.domain.TrackKind
 import com.contoh.editor.domain.EffectKind
@@ -278,134 +281,65 @@ object EffectSpecMapper {
         aspect: Float = 9f / 16f,
     ): List<Effect> {
         val out = mutableListOf<Effect>()
+        val cfg = EffectConfigurationResolver.resolve(
+            clip = clip,
+            clipEffects = clipEffects,
+            keyframes = keyframes,
+            localMs = 0L,
+            durationMs = clip.timelineDurationMs,
+        )
 
-        // 1. Adjust warna (kecerahan, kontras, saturasi, eksposur, suhu, ketajaman)
-        val adjust = clipEffects.firstOrNull { it.kind == EffectKind.ADJUST }
-        if (adjust != null) {
-            val brightness = adjust.params["brightness"] ?: 0f // -1..1
-            val contrast = adjust.params["contrast"] ?: 0f     // -1..1
-            val saturation = adjust.params["saturation"] ?: 0f // -1..1
-            val exposure = adjust.params["exposure"] ?: 0f     // -1..1
-            val temp = adjust.params["temperature"] ?: 0f      // -1..1
-
-            val totalBright = (brightness + exposure * 0.5f).coerceIn(-1f, 1f)
-            if (totalBright != 0f) out.add(Brightness(totalBright))
-            if (contrast != 0f) out.add(Contrast(contrast.coerceIn(-1f, 1f)))
-            if (saturation != 0f) {
-                out.add(HslAdjustment.Builder().adjustSaturation(saturation * 100f).build())
-            }
-            if (temp != 0f) {
-                val r = (1f + temp * 0.2f).coerceIn(0.6f, 1.4f)
-                val b = (1f - temp * 0.2f).coerceIn(0.6f, 1.4f)
-                out.add(RgbAdjustment.Builder().setRedScale(r).setBlueScale(b).build())
-            }
+        // 0. Crop bila klip dipotong
+        if (cfg.cropLeft > 0f || cfg.cropTop > 0f || cfg.cropRight < 1f || cfg.cropBottom < 1f) {
+            val leftNdc = (cfg.cropLeft * 2f - 1f).coerceIn(-1f, 0.9f)
+            val rightNdc = (cfg.cropRight * 2f - 1f).coerceIn(leftNdc + 0.05f, 1f)
+            val bottomNdc = (1f - cfg.cropBottom * 2f).coerceIn(-1f, 0.9f)
+            val topNdc = (1f - cfg.cropTop * 2f).coerceIn(bottomNdc + 0.05f, 1f)
+            out.add(Crop(leftNdc, rightNdc, bottomNdc, topNdc))
         }
 
-        // 2. Filter warna orisinal
-        val filter = clipEffects.firstOrNull { it.kind == EffectKind.FILTER }
-        if (filter != null && filter.presetKey != "original" && filter.intensity > 0f) {
-            val k = filter.intensity.coerceIn(0f, 1f)
-            when (filter.presetKey) {
-                "warm_sunset" -> out.add(RgbAdjustment.Builder().setRedScale(1f + 0.25f * k).setBlueScale(1f - 0.15f * k).build())
-                "cool_breeze" -> out.add(RgbAdjustment.Builder().setBlueScale(1f + 0.25f * k).setRedScale(1f - 0.15f * k).build())
-                "mono_classic" -> out.add(HslAdjustment.Builder().adjustSaturation(-100f * k).build())
-                "vivid_pop" -> {
-                    out.add(HslAdjustment.Builder().adjustSaturation(45f * k).build())
-                    out.add(Contrast(0.18f * k))
-                }
-                "soft_pastel" -> {
-                    out.add(Brightness(0.12f * k))
-                    out.add(HslAdjustment.Builder().adjustSaturation(-25f * k).build())
-                }
-                "cinema_teal" -> {
-                    out.add(RgbAdjustment.Builder().setGreenScale(1f + 0.1f * k).setBlueScale(1f + 0.18f * k).build())
-                    out.add(Contrast(0.22f * k))
-                }
-                "golden_hour" -> {
-                    out.add(RgbAdjustment.Builder().setRedScale(1f + 0.22f * k).setGreenScale(1f + 0.12f * k).setBlueScale(1f - 0.2f * k).build())
-                }
-                "noir_high" -> {
-                    out.add(HslAdjustment.Builder().adjustSaturation(-100f * k).build())
-                    out.add(Contrast(0.45f * k))
-                }
-                "faded_film" -> {
-                    out.add(Brightness(0.08f * k))
-                    out.add(Contrast(-0.18f * k))
-                }
-                "emerald" -> {
-                    out.add(RgbAdjustment.Builder().setGreenScale(1f + 0.25f * k).setRedScale(1f - 0.1f * k).build())
-                }
-                "cyberpunk" -> {
-                    out.add(RgbAdjustment.Builder().setRedScale(1f + 0.22f * k).setBlueScale(1f + 0.28f * k).setGreenScale(1f - 0.08f * k).build())
-                    out.add(Contrast(0.28f * k))
-                }
-                "vaporwave" -> {
-                    out.add(RgbAdjustment.Builder().setRedScale(1f + 0.20f * k).setBlueScale(1f + 0.24f * k).build())
-                    out.add(HslAdjustment.Builder().adjustSaturation(25f * k).build())
-                }
-                "retro_90s" -> {
-                    out.add(RgbAdjustment.Builder().setRedScale(1f + 0.14f * k).setGreenScale(1f + 0.08f * k).setBlueScale(1f - 0.16f * k).build())
-                    out.add(Contrast(-0.12f * k))
-                }
-                "sepia_warm" -> {
-                    out.add(HslAdjustment.Builder().adjustSaturation(-55f * k).build())
-                    out.add(RgbAdjustment.Builder().setRedScale(1f + 0.22f * k).setGreenScale(1f + 0.08f * k).setBlueScale(1f - 0.18f * k).build())
-                }
-                "dramatic" -> {
-                    out.add(Contrast(0.38f * k))
-                    out.add(HslAdjustment.Builder().adjustSaturation(-20f * k).build())
-                }
-                "hdr_clear" -> {
-                    out.add(Contrast(0.26f * k))
-                    out.add(HslAdjustment.Builder().adjustSaturation(32f * k).build())
-                }
-                "night_city" -> {
-                    out.add(Brightness(-0.08f * k))
-                    out.add(RgbAdjustment.Builder().setBlueScale(1f + 0.24f * k).build())
-                    out.add(Contrast(0.22f * k))
-                }
-                "peach_glow" -> {
-                    out.add(Brightness(0.08f * k))
-                    out.add(RgbAdjustment.Builder().setRedScale(1f + 0.18f * k).setGreenScale(1f + 0.06f * k).setBlueScale(1f - 0.08f * k).build())
-                }
-                "ice_crystal" -> {
-                    out.add(Brightness(0.06f * k))
-                    out.add(RgbAdjustment.Builder().setBlueScale(1f + 0.28f * k).setGreenScale(1f + 0.08f * k).setRedScale(1f - 0.12f * k).build())
-                }
-            }
+        // 1. Adjust + Filter + Color Grading (menggunakan parameter bersama dari EffectConfigurationResolver)
+        val totalBright = (cfg.brightness + cfg.exposure * 0.5f).coerceIn(-1f, 1f)
+        if (totalBright != 0f) out.add(Brightness(totalBright))
+        if (cfg.contrast != 0f) out.add(Contrast(cfg.contrast.coerceIn(-1f, 1f)))
+        if (cfg.saturation != 0f) {
+            out.add(HslAdjustment.Builder().adjustSaturation(cfg.saturation * 100f).build())
         }
 
-        // 3. Efek visual ringan (aman untuk GPU HP menengah)
-        val fx = clipEffects.firstOrNull { it.kind == EffectKind.EFFECT }
-        if (fx != null && fx.presetKey != "none" && fx.intensity > 0f) {
-            val k = fx.intensity.coerceIn(0f, 1f)
-            when (fx.presetKey) {
-                "mirror_h" -> out.add(ScaleAndRotateTransformation.Builder().setScale(-1f, 1f).build())
-                "vignette" -> out.add(Contrast(0.25f * k))
-                "glitch" -> out.add(RgbAdjustment.Builder().setRedScale(1f + 0.35f * k).setBlueScale(1f - 0.25f * k).build())
-                "jj_rgb_pulse" -> out.add(RgbAdjustment.Builder().setRedScale(1f + 0.25f * k).setBlueScale(1f + 0.20f * k).build())
-                "flash_pulse" -> out.add(Brightness(0.28f * k))
-                "edge_glow" -> out.add(Contrast(0.35f * k))
-                "blur", "pixelate", "shake" -> {
-                    // Versi ringan di Media3 effect: penyesuaian lembut; shader GLSL penuh opsional untuk fase lanjutan.
-                    out.add(Contrast(-0.1f * k))
-                }
-            }
+        val rScale = (cfg.redScale * (1f + cfg.temperature * 0.2f)).coerceIn(0.4f, 1.8f)
+        val gScale = (cfg.greenScale * (1f + cfg.tint * 0.15f)).coerceIn(0.4f, 1.8f)
+        val bScale = (cfg.blueScale * (1f - cfg.temperature * 0.2f)).coerceIn(0.4f, 1.8f)
+        if (rScale != 1f || gScale != 1f || bScale != 1f) {
+            out.add(
+                RgbAdjustment.Builder()
+                    .setRedScale(rScale)
+                    .setGreenScale(gScale)
+                    .setBlueScale(bScale)
+                    .build(),
+            )
         }
 
-
-        // 4. Chroma Key (GLSL shader buatan sendiri)
-        val chroma = clipEffects.firstOrNull { it.kind == EffectKind.CHROMA_KEY }
-        if (chroma != null) {
-            val color = (chroma.params["color"] ?: 0xFF00B140.toFloat()).toInt()
-            val tol = chroma.params["tolerance"] ?: 0.25f
-            val soft = chroma.params["softness"] ?: 0.08f
-            out.add(ChromaKeyGlEffect(color, tol, soft))
+        // 2. Blur / Mirror / FX
+        if (cfg.blur > 0.01f) {
+            out.add(GaussianBlur(cfg.blur * 12f))
+        }
+        if (cfg.mirrorH) {
+            out.add(ScaleAndRotateTransformation.Builder().setScale(-1f, 1f).build())
+        }
+        if (cfg.rgbShift > 0.01f) {
+            out.add(RgbAdjustment.Builder().setRedScale(1f + 0.35f * cfg.rgbShift).setBlueScale(1f - 0.25f * cfg.rgbShift).build())
         }
 
-        // 5. Gerak per-frame: keyframe, animasi masuk/keluar/kombinasi, transisi keluar.
-        //    Hanya klip utama; klip overlay digerakkan lewat gestur preview.
-        if (clip.trackKind == TrackKind.MAIN && ClipMotion.hasMotion(clip.id, keyframes, clipEffects)) {
+        // 3. Chroma Key (GLSL shader buatan sendiri)
+        if (cfg.chromaEnabled) {
+            out.add(ChromaKeyGlEffect(cfg.chromaColorArgb, cfg.chromaTolerance, cfg.chromaSoftness))
+        }
+
+        // 4. Gerak per-frame: keyframe, animasi masuk/keluar/kombinasi, transisi keluar, atau transformasi overlay.
+        if (ClipMotion.hasMotion(clip.id, keyframes, clipEffects) ||
+            clip.trackKind == TrackKind.OVERLAY ||
+            cfg.posX != 0.5f || cfg.posY != 0.5f || cfg.scale != 1f || cfg.rotationDeg != 0f || cfg.opacity != 1f
+        ) {
             out.add(MotionTransformation(clip, keyframes, clipEffects, aspect))
             out.add(MotionFade(clip, keyframes, clipEffects))
         }

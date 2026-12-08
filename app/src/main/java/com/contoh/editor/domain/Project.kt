@@ -11,6 +11,30 @@ enum class TrackKind(val key: String) {
     }
 }
 
+enum class BlendMode(val key: String, val label: String) {
+    NORMAL("normal", "Normal"),
+    MULTIPLY("multiply", "Multiply"),
+    SCREEN("screen", "Screen"),
+    OVERLAY("overlay", "Overlay"),
+    ADD("add", "Add");
+
+    companion object {
+        fun fromKey(key: String): BlendMode = entries.firstOrNull { it.key == key } ?: NORMAL
+    }
+}
+
+enum class ClipAspectMode(val key: String, val label: String) {
+    FIT("fit", "Fit"),
+    FILL("fill", "Fill"),
+    PIP("pip", "Picture-in-Picture"),
+    SIDE_BY_SIDE_LEFT("sbs_left", "Side-by-Side Kiri"),
+    SIDE_BY_SIDE_RIGHT("sbs_right", "Side-by-Side Kanan");
+
+    companion object {
+        fun fromKey(key: String): ClipAspectMode = entries.firstOrNull { it.key == key } ?: FIT
+    }
+}
+
 data class SpeedPoint(
     val fraction: Float,
     val speed: Float,
@@ -115,6 +139,14 @@ data class Clip(
     val opacity: Float = 1.0f,
     val noiseReductionEnabled: Boolean = false,
     val noiseThreshold: Float = 0.05f,
+    val trackIndex: Int = if (trackKind == TrackKind.MAIN) 0 else 1,
+    val zOrder: Int = if (trackKind == TrackKind.MAIN) 0 else 1,
+    val cropLeft: Float = 0f,
+    val cropTop: Float = 0f,
+    val cropRight: Float = 1f,
+    val cropBottom: Float = 1f,
+    val blendMode: BlendMode = BlendMode.NORMAL,
+    val aspectMode: ClipAspectMode = ClipAspectMode.FIT,
 ) {
     val durationMs: Long get() = sourceOutMs - sourceInMs
 
@@ -213,7 +245,12 @@ data class Project(
 ) {
     val mainClips: List<Clip> get() = clips.filter { it.trackKind == TrackKind.MAIN }
     val overlayClips: List<Clip> get() = clips.filter { it.trackKind == TrackKind.OVERLAY }
-    val totalDurationMs: Long get() = mainClips.sumOf { it.timelineDurationMs }
+    val totalDurationMs: Long
+        get() {
+            val mainEnd = mainClips.sumOf { it.timelineDurationMs }
+            val overlayEnd = overlayClips.maxOfOrNull { (it.timelineStartMs ?: 0L) + it.timelineDurationMs } ?: 0L
+            return maxOf(mainEnd, overlayEnd)
+        }
 }
 
 data class ProjectSummary(val id: String, val name: String, val durationMs: Long)

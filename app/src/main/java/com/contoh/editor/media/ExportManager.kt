@@ -35,6 +35,8 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import com.contoh.editor.domain.Project
+import com.contoh.editor.domain.RenderConfiguration
+import com.contoh.editor.domain.Clip
 import com.contoh.editor.domain.TextFontKey
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -125,10 +127,9 @@ class ExportManager(private val context: Context) {
         }
 
         val out = File(context.cacheDir, "export-${UUID.randomUUID()}.mp4")
-        val short = resolution.height ?: 1080
-        val landscape = project.aspectW >= project.aspectH
-        val w = if (landscape) short * project.aspectW / project.aspectH / 2 * 2 else short
-        val h = if (landscape) short else short * project.aspectH / project.aspectW / 2 * 2
+        val renderCfg = RenderConfiguration.forExport(project, resolution.height, fps)
+        val w = renderCfg.width
+        val h = renderCfg.height
 
         val textOverlays = project.textItems.map { t ->
             val span = SpannableString(t.content).apply {
@@ -232,6 +233,41 @@ class ExportManager(private val context: Context) {
 
         // Media3 1.9+: tipe track keluaran harus eksplisit
         val sequences = mutableListOf(EditedMediaItemSequence.withAudioAndVideoFrom(items))
+        if (project.overlayClips.isNotEmpty()) {
+            val overlayItems = project.overlayClips.map { c ->
+                val miBuilder = MediaItem.Builder().setUri(c.uri)
+                if (c.isImage) {
+                    miBuilder.setImageDurationMs(c.timelineDurationMs)
+                } else {
+                    val clipCfg = MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(c.sourceInMs)
+                        .setEndPositionMs(c.sourceOutMs)
+                        .build()
+                    miBuilder.setClippingConfiguration(clipCfg)
+                }
+                val clipEffects = project.effects.filter { it.clipId == c.id }
+                val mappedEffects = EffectSpecMapper.buildVideoEffects(
+                    c, clipEffects, project.keyframes, renderCfg.aspectRatio,
+                )
+                val videoEffects = buildList {
+                    add(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT))
+                    addAll(mappedEffects)
+                    if (!c.isImage && c.speedCurve.size < 2 && c.effectiveSpeed != 1.0f) {
+                        @Suppress("DEPRECATION")
+                        add(SpeedChangeEffect(c.effectiveSpeed))
+                    }
+                }
+                val audioProcessors = buildList {
+                    if (!c.isImage && c.noiseReductionEnabled) add(NoiseReductionAudioProcessor(c.noiseThreshold))
+                    if (!c.isImage && c.volume != 1.0f) add(GainAudioProcessor(c.volume))
+                }
+                EditedMediaItem.Builder(miBuilder.build())
+                    .setEffects(Effects(audioProcessors, videoEffects))
+                    .setFrameRate(fps)
+                    .build()
+            }
+            sequences.add(EditedMediaItemSequence.withAudioAndVideoFrom(overlayItems))
+        }
         project.audioItems.forEach { a ->
             val clip = MediaItem.ClippingConfiguration.Builder()
                 .setStartPositionMs(a.sourceInMs)

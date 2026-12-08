@@ -6,6 +6,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.contoh.editor.domain.AudioItem
 import com.contoh.editor.domain.AudioSource
+import com.contoh.editor.domain.BlendMode
+import com.contoh.editor.domain.ClipAspectMode
 import com.contoh.editor.domain.Clip
 import com.contoh.editor.domain.ClipEffect
 import com.contoh.editor.domain.EffectKind
@@ -64,6 +66,14 @@ data class ClipEntity(
     val opacity: Float = 1.0f,
     val noiseReductionEnabled: Boolean = false,
     val noiseThreshold: Float = 0.05f,
+    val trackIndex: Int = 0,
+    val zOrder: Int = 0,
+    val cropLeft: Float = 0f,
+    val cropTop: Float = 0f,
+    val cropRight: Float = 1f,
+    val cropBottom: Float = 1f,
+    val blendMode: String = "normal",
+    val aspectMode: String = "fit",
 )
 
 @Entity(
@@ -397,9 +407,22 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         KeyframeEntity::class,
         UserFontEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE clips ADD COLUMN trackIndex INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN zOrder INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN cropLeft REAL NOT NULL DEFAULT 0.0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN cropTop REAL NOT NULL DEFAULT 0.0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN cropRight REAL NOT NULL DEFAULT 1.0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN cropBottom REAL NOT NULL DEFAULT 1.0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN blendMode TEXT NOT NULL DEFAULT 'normal'")
+        db.execSQL("ALTER TABLE clips ADD COLUMN aspectMode TEXT NOT NULL DEFAULT 'fit'")
+    }
+}
+
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): ProjectDao
 }
@@ -448,6 +471,12 @@ private fun ProjectWithClips.toDomain(): Project {
                 trackKind = TrackKind.fromKey(c.trackKind), timelineStartMs = c.timelineStartMs, speed = c.speed,
                 speedCurve = decodeSpeedCurve(c.speedCurveJson), isReversed = c.isReversed,
                 posX = c.posX, posY = c.posY, scale = c.scale, rotationDeg = c.rotationDeg, opacity = c.opacity,
+                noiseReductionEnabled = c.noiseReductionEnabled, noiseThreshold = c.noiseThreshold,
+                trackIndex = if (c.trackKind == "overlay" && c.trackIndex == 0) 1 else c.trackIndex,
+                zOrder = if (c.trackKind == "overlay" && c.zOrder == 0) 1 else c.zOrder,
+                cropLeft = c.cropLeft, cropTop = c.cropTop, cropRight = c.cropRight, cropBottom = c.cropBottom,
+                blendMode = BlendMode.fromKey(c.blendMode),
+                aspectMode = ClipAspectMode.fromKey(c.aspectMode),
             )
         },
         textItems = textItems.sortedBy { it.startMs }.map {
@@ -491,6 +520,8 @@ class RoomProjectRepository(private val dao: ProjectDao) : ProjectRepository {
                 c.isImage, c.volume, c.trackKind.key, c.timelineStartMs, c.speed, encodeSpeedCurve(c.speedCurve),
                 c.isReversed, c.posX, c.posY, c.scale, c.rotationDeg, c.opacity,
                 c.noiseReductionEnabled, c.noiseThreshold,
+                c.trackIndex, c.zOrder, c.cropLeft, c.cropTop, c.cropRight, c.cropBottom,
+                c.blendMode.key, c.aspectMode.key,
             )
         }
         val ees = project.effects.map { e ->
@@ -524,7 +555,7 @@ object AppGraph {
     fun init(context: Context) {
         if (!::repo.isInitialized) {
             val db = Room.databaseBuilder(context, AppDb::class.java, "editor.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
             repo = RoomProjectRepository(db.dao())
         }

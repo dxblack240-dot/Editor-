@@ -121,7 +121,10 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
+import android.graphics.SurfaceTexture
+import android.view.Surface
+import android.view.TextureView
+import com.contoh.editor.media.PreviewController
 import com.contoh.editor.data.AppGraph
 import com.contoh.editor.domain.Clip
 import com.contoh.editor.domain.ClipMotion
@@ -196,21 +199,12 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
     val isArm64 = remember { WhisperAbiCheck.isArm64() }
 
     val clipsState = rememberUpdatedState(mainClips)
-    val total = mainClips.sumOf { it.timelineDurationMs }
+    val total = project?.totalDurationMs ?: 0L
     val selected: Clip? = project?.clips?.firstOrNull { it.id == selectedId }
     val selectedMain: Clip? = mainClips.firstOrNull { it.id == selectedId }
     val selectedOverlay: Clip? = overlayClips.firstOrNull { it.id == selectedId }
     val selectedText = textItems.firstOrNull { it.id == selectedTextId }
     val selectedSticker = stickers.firstOrNull { it.id == selectedStickerId }
-
-    val player = remember { ExoPlayer.Builder(ctx).build() }
-    val audioPlayer = remember { ExoPlayer.Builder(ctx).build() }
-    DisposableEffect(Unit) {
-        onDispose {
-            player.release()
-            audioPlayer.release()
-        }
-    }
 
     var playing by remember { mutableStateOf(false) }
     var decodeError by remember { mutableStateOf(false) }
@@ -227,170 +221,53 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
 
     val thumbCache = remember { mutableStateMapOf<String, Bitmap?>() }
 
-    fun globalPos(): Long {
-        var acc = 0L
-        val cs = clipsState.value
-        cs.forEachIndexed { i, c -> if (i < player.currentMediaItemIndex) acc += c.timelineDurationMs }
-        val active = cs.getOrNull(player.currentMediaItemIndex)
-        val spd = active?.effectiveSpeed ?: 1f
-        val pos = player.currentPosition
-        return acc + if (active != null && active.speedCurve.size >= 2) {
-            SpeedCurve.timelineMsAtSource(active.speedCurve, active.durationMs, pos)
-        } else {
-            (pos / spd).toLong()
+    val previewController = remember {
+        PreviewController(ctx) {
+            decodeError = true
         }
     }
+    DisposableEffect(Unit) {
+        onDispose { previewController.release() }
+    }
+
+    fun globalPos(): Long = previewController.currentPositionMs()
 
     fun seekGlobal(ms: Long) {
-        var acc = 0L
-        val cs = clipsState.value
-        for ((i, c) in cs.withIndex()) {
-            if (ms < acc + c.timelineDurationMs || i == cs.lastIndex) {
-                val localSourceOffset = if (c.speedCurve.size >= 2) {
-                    (SpeedCurve.sourceFractionAt(c.speedCurve, c.durationMs, (ms - acc).coerceAtLeast(0)) * c.durationMs).toLong()
-                } else {
-                    ((ms - acc).coerceIn(0, c.timelineDurationMs) * c.effectiveSpeed).toLong()
-                }
-                player.seekTo(i, localSourceOffset.coerceIn(0, c.durationMs))
-                player.volume = c.volume.coerceIn(0f, 1f)
-                player.setPlaybackSpeed(c.effectiveSpeed.coerceIn(0.1f, 100f))
-                return
-            }
-            acc += c.timelineDurationMs
-        }
+        previewController.seekTo(ms.coerceIn(0L, total.coerceAtLeast(0L)))
     }
 
-    DisposableEffect(player) {
-        val l = object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
-            override fun onPlayerError(error: PlaybackException) { decodeError = true }
-        }
-        player.addListener(l)
-        onDispose { player.removeListener(l) }
-    }
-
-    // Playlist utama + terapkan efek GPU bersama (EffectSpecMapper) untuk paritas preview vs ekspor.
-    val projectKeyframes = project?.keyframes ?: emptyList()
-    val aspectRatio = project?.let { it.aspectW.toFloat() / it.aspectH.toFloat() } ?: (9f / 16f)
-    var activeIndex by remember { mutableIntStateOf(0) }
-    DisposableEffect(player) {
-        val l = object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                activeIndex = player.currentMediaItemIndex // efek klip berikutnya dipasang ulang
-            }
-        }
-        player.addListener(l)
-        onDispose { player.removeListener(l) }
-    }
-    val mainClipsSignature = remember(mainClips) {
-        mainClips.joinToString("|") { "${it.id}:${it.uri}:${it.sourceInMs}:${it.sourceOutMs}:${it.isImage}:${it.effectiveSpeed}" }
-    }
-
-    LaunchedEffect(mainClipsSignature, decodeError) {
+    // Perbarui komposisi preview secara real-time tanpa membangun ulang decoder aktif saat slider digeser.
+    LaunchedEffect(project) {
+        val p = project ?: return@LaunchedEffect
         decodeError = false
-        if (mainClips.isEmpty()) { player.clearMediaItems(); return@LaunchedEffect }
-        player.setMediaItems(
-            mainClips.map { c ->
-                if (c.isImage) {
-                    MediaItem.Builder().setUri(c.uri).setImageDurationMs(c.timelineDurationMs).build()
-                } else {
-                    val cfg = MediaItem.ClippingConfiguration.Builder()
-                        .setStartPositionMs(c.sourceInMs).setEndPositionMs(c.sourceOutMs).build()
-                    MediaItem.Builder().setUri(c.uri).setClippingConfiguration(cfg).build()
-                }
-            },
-        )
-        val activeIdx = player.currentMediaItemIndex.coerceIn(0, mainClips.lastIndex)
-        val activeClip = mainClips[activeIdx]
-        val mapped = EffectSpecMapper.buildVideoEffects(
-            activeClip, effects.filter { it.clipId == activeClip.id }, projectKeyframes, aspectRatio,
-        )
-        runCatching { player.setVideoEffects(mapped) }
-        player.prepare()
-        seekGlobal(position.coerceIn(0, total))
-    }
-
-    // Terapkan ulang efek secara real-time saat filter/adjust/efek/keyframe berubah (termasuk saat dijeda)
-    LaunchedEffect(activeIndex, effects, projectKeyframes, aspectRatio) {
-        if (mainClips.isEmpty()) return@LaunchedEffect
-        val c = mainClips.getOrNull(activeIndex.coerceIn(0, mainClips.lastIndex)) ?: return@LaunchedEffect
-        val wasPlaying = player.isPlaying
-        val mapped = EffectSpecMapper.buildVideoEffects(
-            c, effects.filter { it.clipId == c.id }, projectKeyframes, aspectRatio,
-        )
-        runCatching {
-            player.setVideoEffects(mapped)
-            player.prepare()
-            seekGlobal(position.coerceIn(0, total))
-            if (wasPlaying) player.play()
-        }
-    }
-
-    LaunchedEffect(audioItems) {
-        if (audioItems.isEmpty()) {
-            audioPlayer.clearMediaItems()
-        } else {
-            val first = audioItems.first()
-            val cfg = MediaItem.ClippingConfiguration.Builder()
-                .setStartPositionMs(first.sourceInMs)
-                .setEndPositionMs(first.sourceOutMs)
-                .build()
-            audioPlayer.setMediaItem(MediaItem.Builder().setUri(first.uri).setClippingConfiguration(cfg).build())
-            audioPlayer.volume = first.volume.coerceIn(0f, 1f)
-            audioPlayer.prepare()
-        }
-    }
-
-    LaunchedEffect(playing, audioItems) {
-        val firstAudio = audioItems.firstOrNull()
-        if (firstAudio == null) {
-            audioPlayer.pause()
-        } else {
-            audioPlayer.volume = firstAudio.volume.coerceIn(0f, 1f)
-            if (playing) {
-                val rel = position - firstAudio.startMs
-                if (rel in 0..firstAudio.durationMs) {
-                    audioPlayer.seekTo(rel)
-                    audioPlayer.play()
-                } else {
-                    audioPlayer.pause()
-                }
-            } else {
-                audioPlayer.pause()
-            }
-        }
+        previewController.updateProject(p)
     }
 
     val scroll = rememberScrollState()
     val pxPerMs = with(LocalDensity.current) { dpPerSecond.dp.toPx() } / 1000f
     LaunchedEffect(playing, dpPerSecond) {
         while (playing) {
-            position = globalPos()
-            val curIdx = player.currentMediaItemIndex
-            clipsState.value.getOrNull(curIdx)?.let { c ->
-                player.volume = c.volume.coerceIn(0f, 1f)
-                val speed = if (c.speedCurve.size >= 2 && c.sourceOutMs > c.sourceInMs) {
-                    val frac = (player.currentPosition.toFloat() / c.durationMs).coerceIn(0f, 1f)
-                    SpeedCurve.speedAt(c.speedCurve, frac) // kecepatan mengikuti kurva, sama dengan ekspor
-                } else {
-                    c.effectiveSpeed
-                }
-                player.setPlaybackSpeed(speed.coerceIn(0.1f, 100f))
-            }
+            position = previewController.currentPositionMs()
+            playing = previewController.isPlaying()
             scroll.scrollTo((position * pxPerMs).toInt())
-            delay(50)
+            delay(33)
         }
     }
     LaunchedEffect(scroll, dpPerSecond) {
         snapshotFlow { scroll.value }.collect { v ->
-            if (!player.isPlaying) {
+            if (!previewController.isPlaying()) {
                 position = (v / pxPerMs).toLong().coerceIn(0L, total)
                 seekGlobal(position)
             }
         }
     }
     val dragged by scroll.interactionSource.collectIsDraggedAsState()
-    LaunchedEffect(dragged) { if (dragged) player.pause() }
+    LaunchedEffect(dragged) {
+        if (dragged) {
+            previewController.pause()
+            playing = false
+        }
+    }
 
     val mediaPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(maxItems = 20),
@@ -462,7 +339,7 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = Spacing.s8),
             )
-            AppButton("Ekspor", onClick = { player.pause(); onExport() }, size = ButtonSize.Sm, enabled = mainClips.isNotEmpty())
+            AppButton("Ekspor", onClick = { previewController.pause(); playing = false; onExport() }, size = ButtonSize.Sm, enabled = mainClips.isNotEmpty())
         }
         message?.let { Text(it, color = Tokens.danger, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = Spacing.s16)) }
 
@@ -487,7 +364,24 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                         modifier = if (fitWidth) Modifier.fillMaxWidth().aspectRatio(ratio) else Modifier.fillMaxHeight().aspectRatio(ratio),
                     ) {
                         AndroidView(
-                            factory = { PlayerView(it).apply { this.player = player; useController = false } },
+                            factory = { context ->
+                                TextureView(context).apply {
+                                    isOpaque = false
+                                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                                        override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
+                                            previewController.attachSurface(Surface(st), width, height)
+                                        }
+                                        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) {
+                                            previewController.resizeSurface(width, height)
+                                        }
+                                        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                                            previewController.detachSurface()
+                                            return true
+                                        }
+                                        override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+                                    }
+                                }
+                            },
                             modifier = Modifier.fillMaxSize(),
                         )
                         // Real-time beat-flash overlay untuk efek Jedag-Jedug & Flash
@@ -565,11 +459,8 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                                             activeSheet = ActiveSheet.OVERLAY
                                         },
                                 ) {
-                                    if (thumb != null) {
-                                        Image(thumb.asImageBitmap(), contentDescription = "Overlay", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                    } else {
-                                        Box(Modifier.fillMaxSize().background(AppTheme.colors.trackOverlay))
-                                    }
+                                    // Layer video/gambar overlay dirender langsung oleh GlCompositorEngine; box ini menangani gestur & seleksi.
+                                    Box(Modifier.fillMaxSize())
                                 }
                             }
 
@@ -673,7 +564,7 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = {
-                        if (playing) player.pause() else { if (player.playbackState == Player.STATE_ENDED) seekGlobal(0); player.play() }
+                        if (playing) { previewController.pause(); playing = false } else { previewController.play(); playing = true }
                     }) {
                         Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) "Jeda" else "Putar", tint = Tokens.text, modifier = Modifier.size(Spacing.s32))
                     }
@@ -1203,7 +1094,7 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                 // Toolbar bawah
                 Row(Modifier.fillMaxWidth().background(Tokens.surface).horizontalScroll(rememberScrollState())) {
                     ToolButton(Icons.Filled.Add, "Tambah", onClick = { pickMedia(false) })
-                    ToolButton(Icons.Filled.ContentCut, "Belah", onClick = { player.pause(); vm.split(globalPos()) })
+                    ToolButton(Icons.Filled.ContentCut, "Belah", onClick = { previewController.pause(); playing = false; vm.split(globalPos()) })
                     ToolButton(Icons.Filled.Speed, "Kecepatan", onClick = { activeSheet = if (activeSheet == ActiveSheet.SPEED) ActiveSheet.NONE else ActiveSheet.SPEED }, selected = activeSheet == ActiveSheet.SPEED)
                     ToolButton(Icons.Filled.Layers, "Overlay", onClick = { activeSheet = if (activeSheet == ActiveSheet.OVERLAY) ActiveSheet.NONE else ActiveSheet.OVERLAY }, selected = activeSheet == ActiveSheet.OVERLAY)
                     ToolButton(Icons.Filled.TextFields, "Teks", onClick = { activeSheet = if (activeSheet == ActiveSheet.TEXT) ActiveSheet.NONE else ActiveSheet.TEXT }, selected = activeSheet == ActiveSheet.TEXT)
