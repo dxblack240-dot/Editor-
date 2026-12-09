@@ -1146,8 +1146,8 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                             SegmentedTabs(RATIOS.map { it.first }, idx, onSelect = { vm.setAspect(RATIOS[it].second.first, RATIOS[it].second.second) })
                             if (targetClip != null) {
                                 SegmentedTabs(
-                                    items = listOf("Fit (Utuh)", "Fill (Penuh)"),
-                                    selected = modeIdx,
+                                    options = listOf("Fit (Utuh)", "Fill (Penuh)"),
+                                    selectedIndex = modeIdx,
                                     onSelect = { m ->
                                         vm.setClipAspectMode(
                                             targetClip.id,
