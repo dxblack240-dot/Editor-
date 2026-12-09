@@ -409,7 +409,7 @@ private fun TemplateCard(
                     ) {
                         tpl.slots.forEach { slot ->
                             Surface(
-                                shape = RoundedCornerShape(Corners.sm),
+                                shape = RoundedCornerShape(Corners.xs),
                                 color = accent.copy(alpha = 0.14f),
                                 border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
                             ) {

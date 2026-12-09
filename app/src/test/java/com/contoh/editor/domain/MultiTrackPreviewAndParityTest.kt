@@ -286,4 +286,42 @@ class MultiTrackPreviewAndParityTest {
         val refit = EditCommands.setClipAspectMode(filled, "m1", ClipAspectMode.FIT)
         assertEquals(ClipAspectMode.FIT, refit.mainClips.first().aspectMode)
     }
+
+    @Test
+    fun repeatedTemplateSwitchingAndUndoRedoPreserveValidRangesAndLayers() {
+        val initial = Project(
+            id = "p_switch",
+            name = "Switch Test",
+            clips = listOf(mainClip("m1", 6_000L)),
+            audioItems = listOf(AudioItem(id = "a1", uri = "content://a/1", sourceDurationMs = 5_000L)),
+        )
+        val stack = UndoStack(initial)
+        val t1 = TemplateCatalog.all.first { it.id == "tpl_jj_bass_128" }
+        val t2 = TemplateCatalog.all.first { it.id == "tpl_cinematic_film" }
+
+        val p1 = EditCommands.applyTemplate(stack.current, t1, stack.current.mainClips)
+        stack.push(p1)
+        p1.mainClips.forEach { c ->
+            assertTrue(c.sourceInMs >= 0L)
+            assertTrue(c.sourceOutMs <= c.sourceDurationMs)
+            assertTrue(c.durationMs >= EditRules.MIN_CLIP_MS)
+        }
+        assertEquals(1, p1.audioItems.size)
+        val snapMid = TimelineEngine.snapshotAt(p1, p1.totalDurationMs / 2)
+        assertTrue(snapMid.videoLayers.isNotEmpty())
+
+        val p2 = EditCommands.applyTemplate(stack.current, t2, stack.current.mainClips)
+        stack.push(p2)
+        assertEquals(t2.aspectW, p2.aspectW)
+        assertEquals(t2.aspectH, p2.aspectH)
+
+        val undone = stack.undo()
+        assertEquals(t1.aspectW, undone.aspectW)
+        assertEquals(t1.aspectH, undone.aspectH)
+        val undoneToInitial = stack.undo()
+        assertEquals(1, undoneToInitial.mainClips.size)
+        assertEquals("m1", undoneToInitial.mainClips.first().id)
+        val redone = stack.redo()
+        assertEquals(t1.slots.size, redone.mainClips.size)
+    }
 }

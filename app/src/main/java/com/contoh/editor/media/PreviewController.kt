@@ -18,10 +18,11 @@ import com.contoh.editor.domain.TimelineClock
 class PreviewController(
     context: Context,
     onError: (String) -> Unit = {},
+    onRecovered: () -> Unit = {},
 ) {
     val clock = TimelineClock(0L)
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val glEngine = GlCompositorEngine(context, clock, onError)
+    private val glEngine = GlCompositorEngine(context, clock, onError, onRecovered)
     private val audioMixer = MultiAudioSyncMixer(context, clock)
 
     private var pendingEffectRender: Runnable? = null
@@ -36,6 +37,10 @@ class PreviewController(
 
     fun detachSurface() {
         glEngine.detachSurface()
+    }
+
+    fun setScrubbingMode(enabled: Boolean) {
+        glEngine.setScrubbingMode(enabled)
     }
 
     /**
@@ -71,6 +76,11 @@ class PreviewController(
         clock.seekTo(timelineMs)
         glEngine.onSeek(timelineMs)
         audioMixer.onSeek(timelineMs)
+    }
+
+    fun recover() {
+        glEngine.recover(forceResetLimit = true)
+        audioMixer.recover()
     }
 
     fun currentPositionMs(): Long = clock.currentPositionMs()

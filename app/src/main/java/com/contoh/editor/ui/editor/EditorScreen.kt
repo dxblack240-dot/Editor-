@@ -212,6 +212,7 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
 
     var playing by remember { mutableStateOf(false) }
     var decodeError by remember { mutableStateOf(false) }
+    var decodeErrorDetail by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableLongStateOf(0L) }
     var activeSheet by remember { mutableStateOf(ActiveSheet.NONE) }
     var transitionClipAId by remember { mutableStateOf<String?>(null) }
@@ -226,9 +227,17 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
     val thumbCache = remember { mutableStateMapOf<String, Bitmap?>() }
 
     val previewController = remember {
-        PreviewController(ctx) {
-            decodeError = true
-        }
+        PreviewController(
+            context = ctx,
+            onError = { err ->
+                decodeError = true
+                decodeErrorDetail = err
+            },
+            onRecovered = {
+                decodeError = false
+                decodeErrorDetail = null
+            },
+        )
     }
     DisposableEffect(Unit) {
         onDispose { previewController.release() }
@@ -244,6 +253,7 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
     LaunchedEffect(project) {
         val p = project ?: return@LaunchedEffect
         decodeError = false
+        decodeErrorDetail = null
         previewController.updateProject(p)
     }
 
@@ -267,6 +277,7 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
     }
     val dragged by scroll.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged) {
+        previewController.setScrubbingMode(dragged)
         if (dragged) {
             previewController.pause()
             playing = false
@@ -378,14 +389,20 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                                 TextureView(context).apply {
                                     isOpaque = false
                                     surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                                        private var attachedSurface: Surface? = null
                                         override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
-                                            previewController.attachSurface(Surface(st), width, height)
+                                            attachedSurface?.release()
+                                            val surf = Surface(st)
+                                            attachedSurface = surf
+                                            previewController.attachSurface(surf, width, height)
                                         }
                                         override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) {
                                             previewController.resizeSurface(width, height)
                                         }
                                         override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
                                             previewController.detachSurface()
+                                            attachedSurface?.release()
+                                            attachedSurface = null
                                             return true
                                         }
                                         override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
@@ -562,9 +579,30 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                             }
                         }
                     }
-                    if (decodeError) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+                    if (decodeError) Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.s8),
+                        modifier = Modifier.padding(horizontal = Spacing.s16),
+                    ) {
                         Text("Video ini tidak bisa diputar.", color = Tokens.danger)
-                        AppButton("Coba lagi", onClick = { decodeError = false }, size = ButtonSize.Sm)
+                        decodeErrorDetail?.let { detail ->
+                            Text(
+                                detail,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Tokens.textMuted,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        AppButton(
+                            "Coba lagi",
+                            onClick = {
+                                decodeError = false
+                                decodeErrorDetail = null
+                                previewController.recover()
+                            },
+                            size = ButtonSize.Sm,
+                        )
                     }
                 }
 
@@ -1108,8 +1146,8 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                             SegmentedTabs(RATIOS.map { it.first }, idx, onSelect = { vm.setAspect(RATIOS[it].second.first, RATIOS[it].second.second) })
                             if (targetClip != null) {
                                 SegmentedTabs(
-                                    options = listOf("Fit (Utuh)", "Fill (Penuh)"),
-                                    selectedIndex = modeIdx,
+                                    items = listOf("Fit (Utuh)", "Fill (Penuh)"),
+                                    selected = modeIdx,
                                     onSelect = { m ->
                                         vm.setClipAspectMode(
                                             targetClip.id,

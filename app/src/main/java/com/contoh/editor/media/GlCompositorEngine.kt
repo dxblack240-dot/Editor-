@@ -18,22 +18,23 @@ import android.opengl.Matrix
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Surface
 import androidx.annotation.OptIn
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
+import com.contoh.editor.domain.AspectFitCalculator
 import com.contoh.editor.domain.BlendMode
 import com.contoh.editor.domain.Clip
 import com.contoh.editor.domain.EffectConfiguration
 import com.contoh.editor.domain.EffectConfigurationResolver
 import com.contoh.editor.domain.Project
-import com.contoh.editor.domain.AspectFitCalculator
 import com.contoh.editor.domain.RenderConfiguration
 import com.contoh.editor.domain.ResolvedVideoLayer
 import com.contoh.editor.domain.TimelineClock
@@ -48,17 +49,20 @@ import kotlin.math.abs
 /**
  * Mesin kompositor multi-video real-time berbasis OpenGL ES 3.0 + EGL14 + SurfaceTexture.
  *
- * Merender Video Track 1, Video Track 2, Video Track 3, dan Image Track secara bersamaan
- * ke satu Surface preview dengan dukungan:
- * - Z-order, alpha blending, opacity, posisi, skala, rotasi, crop, PiP, side-by-side
- * - Efek real-time via uniform GLSL (tanpa rebuild player saat slider digeser)
- * - Resolusi adaptif 480p / 720p dan pemakaian ulang decoder hardware
+ * Perbaikan arsitektur utama:
+ * - Windowed Decoder Pool + Reuse by URI (maksimal 2-3 decoder hardware aktif bersamaan)
+ *   sehingga template multi-slot tidak melebihi batas MediaCodec perangkat.
+ * - Pbuffer EGL fallback sehingga glGenTextures / SurfaceTexture selalu memiliki EGLContext valid.
+ * - Cached GLSL uniform/attribute locations & zero-allocation matrix pada hot loop.
+ * - Seek cooldown & threshold 350ms agar hardware decoder tidak terus-menerus di-flush (anti-stutter).
+ * - Pemulihan aman bertahap (maksimal 2x percobaan) tanpa infinite restart loop.
  */
 @OptIn(UnstableApi::class)
 class GlCompositorEngine(
     private val context: Context,
     private val clock: TimelineClock,
     private val onError: (String) -> Unit = {},
+    private val onRecovered: () -> Unit = {},
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val glThread = HandlerThread("GlPreviewRenderThread").apply { start() }
@@ -73,22 +77,37 @@ class GlCompositorEngine(
     @Volatile
     private var released = false
 
+    @Volatile
+    private var maxConcurrentDecoders = DEFAULT_MAX_DECODERS
+
+    @Volatile
+    private var recoveryAttempts = 0
+
+    @Volatile
+    private var scrubbing = false
+
+    @Volatile
+    private var adaptiveDownscale = false
+    private var slowFrameStreak = 0
+
     private val renderPending = AtomicBoolean(false)
-    private var lastSeekDispatchMs = -1L
+    private var lastSlotSyncMs = -1L
 
     // --- State EGL & GL (hanya diakses di glThread) ---
     private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
     private var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var pbufferSurface: EGLSurface = EGL14.EGL_NO_SURFACE
     private var eglConfig: EGLConfig? = null
     private var outputWidth = 720
     private var outputHeight = 1280
 
-    private var oesProgram = 0
-    private var tex2dProgram = 0
+    private var oesHandles: ProgramHandles? = null
+    private var tex2dHandles: ProgramHandles? = null
     private var quadBuffer: FloatBuffer? = null
+    private val mvpMatrix = FloatArray(16)
 
-    // FBO untuk blend mode non-Normal (Multiply, Screen, Overlay, Add)
+    // FBO untuk blend mode non-Normal
     private var pingFbo = 0
     private var pingTex = 0
 
@@ -96,18 +115,50 @@ class GlCompositorEngine(
     private val videoSlots = ConcurrentHashMap<String, VideoDecoderSlot>()
     private val imageTextures = ConcurrentHashMap<String, ImageTextureSlot>()
 
+    private class ProgramHandles(val program: Int) {
+        val aPosition = GLES20.glGetAttribLocation(program, "aPosition")
+        val aTexCoord = GLES20.glGetAttribLocation(program, "aTexCoord")
+        val uMvpMatrix = GLES20.glGetUniformLocation(program, "uMvpMatrix")
+        val uTexMatrix = GLES20.glGetUniformLocation(program, "uTexMatrix")
+        val uTexture = GLES20.glGetUniformLocation(program, "uTexture")
+        val uCrop = GLES20.glGetUniformLocation(program, "uCrop")
+        val uBrightness = GLES20.glGetUniformLocation(program, "uBrightness")
+        val uContrast = GLES20.glGetUniformLocation(program, "uContrast")
+        val uSaturation = GLES20.glGetUniformLocation(program, "uSaturation")
+        val uExposure = GLES20.glGetUniformLocation(program, "uExposure")
+        val uTemperature = GLES20.glGetUniformLocation(program, "uTemperature")
+        val uTint = GLES20.glGetUniformLocation(program, "uTint")
+        val uRgbScale = GLES20.glGetUniformLocation(program, "uRgbScale")
+        val uBlur = GLES20.glGetUniformLocation(program, "uBlur")
+        val uSharpen = GLES20.glGetUniformLocation(program, "uSharpen")
+        val uVignette = GLES20.glGetUniformLocation(program, "uVignette")
+        val uPixelate = GLES20.glGetUniformLocation(program, "uPixelate")
+        val uRgbShift = GLES20.glGetUniformLocation(program, "uRgbShift")
+        val uFlash = GLES20.glGetUniformLocation(program, "uFlash")
+        val uOpacity = GLES20.glGetUniformLocation(program, "uOpacity")
+        val uTexelSize = GLES20.glGetUniformLocation(program, "uTexelSize")
+        val uChromaEnabled = GLES20.glGetUniformLocation(program, "uChromaEnabled")
+        val uChromaColor = GLES20.glGetUniformLocation(program, "uChromaColor")
+        val uChromaTolerance = GLES20.glGetUniformLocation(program, "uChromaTolerance")
+        val uChromaSoftness = GLES20.glGetUniformLocation(program, "uChromaSoftness")
+    }
+
     private class VideoDecoderSlot(
-        val clipId: String,
-        val signature: String,
+        @Volatile var clipId: String,
+        val uri: String,
         val oesTexId: Int,
         val surfaceTexture: SurfaceTexture,
         val surface: Surface,
         val player: ExoPlayer,
         @Volatile var hasFrame: Boolean = false,
         @Volatile var lastSeekTargetMs: Long = -1L,
+        @Volatile var lastSeekWallMs: Long = 0L,
+        @Volatile var lastSpeed: Float = 1.0f,
+        @Volatile var lastUsedWallMs: Long = SystemClock.elapsedRealtime(),
         @Volatile var videoWidth: Int = 0,
         @Volatile var videoHeight: Int = 0,
         @Volatile var pixelWidthHeightRatio: Float = 1f,
+        @Volatile var surfaceAttached: Boolean = false,
         val texMatrix: FloatArray = FloatArray(16).apply { Matrix.setIdentityM(this, 0) },
     ) {
         val sourceAspect: Float
@@ -130,8 +181,15 @@ class GlCompositorEngine(
         override fun run() {
             if (released) return
             if (clock.isPlaying) {
+                val now = clock.currentPositionMs()
+                val proj = currentProject
+                if (proj != null && (lastSlotSyncMs < 0L || abs(now - lastSlotSyncMs) >= 250L)) {
+                    lastSlotSyncMs = now
+                    syncVideoSlotsWindow(proj, now)
+                }
                 requestRender()
-                val intervalMs = (1000L / renderConfig.fps.coerceIn(15, 60)).coerceAtLeast(16L)
+                val targetFps = if (adaptiveDownscale) 24 else renderConfig.fps.coerceIn(15, 60)
+                val intervalMs = (1000L / targetFps).coerceAtLeast(16L)
                 mainHandler.postDelayed(this, intervalMs)
             }
         }
@@ -139,24 +197,32 @@ class GlCompositorEngine(
 
     fun attachSurface(surface: Surface, width: Int, height: Int) {
         if (released) return
+        PreviewDiagnostics.logSurface("attachSurface ${width}x${height}")
         glHandler.post {
+            if (released) return@post
             initEglIfNeeded()
             destroyWindowSurface()
             outputWidth = width.coerceAtLeast(2)
             outputHeight = height.coerceAtLeast(2)
             val cfg = eglConfig ?: return@post
-            eglSurface = EGL14.eglCreateWindowSurface(
-                eglDisplay,
-                cfg,
-                surface,
-                intArrayOf(EGL14.EGL_NONE),
-                0,
-            )
-            if (eglSurface != EGL14.EGL_NO_SURFACE) {
-                EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
+            eglSurface = runCatching {
+                EGL14.eglCreateWindowSurface(
+                    eglDisplay,
+                    cfg,
+                    surface,
+                    intArrayOf(EGL14.EGL_NONE),
+                    0,
+                )
+            }.getOrDefault(EGL14.EGL_NO_SURFACE)
+            if (eglSurface != EGL14.EGL_NO_SURFACE && makeCurrent(eglSurface)) {
                 initProgramsIfNeeded()
                 ensurePingFbo(outputWidth, outputHeight)
                 requestRender()
+            } else {
+                PreviewDiagnostics.recordError(
+                    PreviewDiagnostics.TAG_SURFACE,
+                    "eglCreateWindowSurface gagal: err=0x${Integer.toHexString(EGL14.eglGetError())}",
+                )
             }
         }
     }
@@ -164,23 +230,43 @@ class GlCompositorEngine(
     fun resizeSurface(width: Int, height: Int) {
         if (released) return
         glHandler.post {
+            if (released) return@post
             outputWidth = width.coerceAtLeast(2)
             outputHeight = height.coerceAtLeast(2)
             if (eglDisplay != EGL14.EGL_NO_DISPLAY && eglSurface != EGL14.EGL_NO_SURFACE) {
-                EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
-                ensurePingFbo(outputWidth, outputHeight)
+                if (makeCurrent(eglSurface)) {
+                    ensurePingFbo(outputWidth, outputHeight)
+                }
             }
             requestRender()
         }
     }
 
     fun detachSurface() {
-        glHandler.post { destroyWindowSurface() }
+        PreviewDiagnostics.logSurface("detachSurface")
+        mainHandler.removeCallbacks(frameLoopRunnable)
+        glHandler.post {
+            destroyWindowSurface()
+            if (pbufferSurface != EGL14.EGL_NO_SURFACE && eglContext != EGL14.EGL_NO_CONTEXT) {
+                makeCurrent(pbufferSurface)
+            }
+        }
+    }
+
+    fun setScrubbingMode(enabled: Boolean) {
+        if (scrubbing == enabled) return
+        scrubbing = enabled
+        mainHandler.post {
+            if (released) return@post
+            videoSlots.values.forEach { slot ->
+                runCatching { slot.player.setScrubbingModeEnabled(enabled) }
+            }
+        }
     }
 
     /**
-     * Memperbarui proyek tanpa membangun ulang decoder bila URI/in/out/speed klip tidak berubah.
-     * Perubahan filter, adjust, opacity, posisi, skala, rotasi, dan crop langsung terasa di frame berikutnya.
+     * Memperbarui proyek dengan decoder windowing & reuse berdasarkan URI.
+     * Menerapkan template 5-9 slot dari 1-2 video hanya memakai 1-2 hardware decoder.
      */
     fun updateProject(project: Project) {
         if (released) return
@@ -190,7 +276,9 @@ class GlCompositorEngine(
 
         mainHandler.post {
             if (released) return@post
-            syncVideoSlotsWithProject(project)
+            val now = clock.currentPositionMs()
+            lastSlotSyncMs = now
+            syncVideoSlotsWindow(project, now)
             requestRender()
         }
     }
@@ -199,48 +287,99 @@ class GlCompositorEngine(
         mainHandler.removeCallbacks(frameLoopRunnable)
         val proj = currentProject ?: return
         val now = clock.currentPositionMs()
-        val snap = TimelineEngine.snapshotAt(proj, now)
-        snap.videoLayers.forEach { layer ->
-            val slot = videoSlots[layer.clip.id] ?: return@forEach
-            if (playing) {
-                val target = layer.sourceTimeMs(now)
-                if (abs(slot.player.currentPosition - target) > 80L) {
-                    slot.player.seekTo(target)
+        mainHandler.post {
+            if (released) return@post
+            syncVideoSlotsWindow(proj, now)
+            val snap = TimelineEngine.snapshotAt(proj, now)
+            snap.videoLayers.forEach { layer ->
+                if (layer.clip.isImage) return@forEach
+                val slot = videoSlots[layer.clip.id] ?: return@forEach
+                if (playing) {
+                    val target = layer.sourceTimeMs(now)
+                    if (abs(slot.player.currentPosition - target) > 120L) {
+                        slot.player.seekTo(target)
+                        slot.lastSeekTargetMs = target
+                        slot.lastSeekWallMs = SystemClock.elapsedRealtime()
+                    }
+                    val spd = layer.clip.effectiveSpeed.coerceIn(0.1f, 100f)
+                    if (abs(slot.lastSpeed - spd) > 0.01f) {
+                        slot.lastSpeed = spd
+                        slot.player.setPlaybackSpeed(spd)
+                    }
+                    if (slot.player.playbackState == Player.STATE_ENDED) {
+                        slot.player.seekTo(target)
+                    }
+                    slot.player.play()
+                } else {
+                    slot.player.pause()
                 }
-                slot.player.setPlaybackSpeed(layer.clip.effectiveSpeed.coerceIn(0.1f, 100f))
-                slot.player.play()
-            } else {
-                slot.player.pause()
             }
-        }
-        if (playing) {
-            mainHandler.post(frameLoopRunnable)
-        } else {
-            requestRender()
+            if (!playing) {
+                videoSlots.values.forEach { if (it.player.isPlaying) it.player.pause() }
+                requestRender()
+            } else {
+                mainHandler.post(frameLoopRunnable)
+            }
         }
     }
 
     fun onSeek(timelineMs: Long) {
         if (released) return
         val proj = currentProject ?: return
-        val snap = TimelineEngine.snapshotAt(proj, timelineMs)
-        snap.videoLayers.forEach { layer ->
-            if (layer.clip.isImage) return@forEach
-            val slot = videoSlots[layer.clip.id] ?: return@forEach
-            val target = layer.sourceTimeMs(timelineMs)
-            if (abs(slot.lastSeekTargetMs - target) >= 15L) {
-                slot.lastSeekTargetMs = target
-                slot.player.seekTo(target)
+        mainHandler.post {
+            if (released) return@post
+            syncVideoSlotsWindow(proj, timelineMs)
+            val snap = TimelineEngine.snapshotAt(proj, timelineMs)
+            val nowWall = SystemClock.elapsedRealtime()
+            snap.videoLayers.forEach { layer ->
+                if (layer.clip.isImage) return@forEach
+                val slot = videoSlots[layer.clip.id] ?: return@forEach
+                val target = layer.sourceTimeMs(timelineMs)
+                if (abs(slot.lastSeekTargetMs - target) >= 20L || !slot.hasFrame) {
+                    slot.lastSeekTargetMs = target
+                    slot.lastSeekWallMs = nowWall
+                    slot.player.seekTo(target)
+                }
             }
+            requestRender()
         }
-        lastSeekDispatchMs = timelineMs
-        requestRender()
+    }
+
+    /**
+     * Pemulihan manual atau otomatis yang aman: melepas seluruh slot bermasalah,
+     * menurunkan batas decoder bila perlu, dan menyiapkan ulang layer aktif di posisi clock saat ini.
+     */
+    fun recover(forceResetLimit: Boolean = true) {
+        if (released) return
+        if (forceResetLimit) {
+            recoveryAttempts = 0
+        }
+        PreviewDiagnostics.logRecovery("Memulai pemulihan preview (maxDecoders=$maxConcurrentDecoders)")
+        mainHandler.post {
+            if (released) return@post
+            val oldSlots = videoSlots.values.toList()
+            videoSlots.clear()
+            oldSlots.forEach { releaseVideoSlot(it) }
+            PreviewDiagnostics.clearError()
+            currentProject?.let { proj ->
+                val now = clock.currentPositionMs()
+                syncVideoSlotsWindow(proj, now)
+                if (clock.isPlaying) {
+                    onPlayStateChanged(true)
+                } else {
+                    onSeek(now)
+                }
+            }
+            onRecovered()
+        }
     }
 
     fun requestRender() {
         if (released) return
-        // Frame dropping: jika render sebelumnya belum selesai di GPU, lewati antrean ganda
-        if (!renderPending.compareAndSet(false, true)) return
+        if (!renderPending.compareAndSet(false, true)) {
+            PreviewDiagnostics.recordFrameDropped()
+            return
+        }
         glHandler.post {
             try {
                 renderFrameOnGlThread()
@@ -250,67 +389,121 @@ class GlCompositorEngine(
         }
     }
 
-    private fun syncVideoSlotsWithProject(project: Project) {
-        val activeIds = project.clips.map { it.id }.toSet()
+    private fun selectWindowedVideoClips(project: Project, nowMs: Long): List<Clip> {
+        val allLayers = TimelineEngine.resolveVideoLayers(project)
+        val activeVideo = allLayers.filter { !it.clip.isImage && it.isActiveAt(nowMs) }
+        val upcomingVideo = allLayers
+            .filter { !it.clip.isImage && !it.isActiveAt(nowMs) && it.timelineStartMs > nowMs }
+            .sortedBy { it.timelineStartMs }
+        val combined = (activeVideo + upcomingVideo).map { it.clip }.distinctBy { it.id }
+        return combined.take(maxConcurrentDecoders.coerceAtLeast(1))
+    }
 
-        // Lepas slot yang tidak lagi ada di proyek
-        val toRemove = videoSlots.keys.filter { it !in activeIds }
-        toRemove.forEach { id ->
-            videoSlots.remove(id)?.let { slot ->
-                slot.player.release()
-                glHandler.post {
-                    slot.surface.release()
-                    slot.surfaceTexture.release()
-                    GLES20.glDeleteTextures(1, intArrayOf(slot.oesTexId), 0)
-                }
-            }
-        }
-        val imgRemove = imageTextures.keys.filter { it !in activeIds }
-        imgRemove.forEach { id ->
+    private fun syncVideoSlotsWindow(project: Project, nowMs: Long) {
+        // 1. Kelola tekstur gambar (tidak memakai hardware video decoder)
+        val allImageIds = project.clips.filter { it.isImage }.map { it.id }.toSet()
+        imageTextures.keys.filter { it !in allImageIds }.forEach { id ->
             imageTextures.remove(id)?.let { img ->
-                glHandler.post { GLES20.glDeleteTextures(1, intArrayOf(img.texId), 0) }
+                glHandler.post {
+                    if (ensureGlContextForResource()) {
+                        GLES20.glDeleteTextures(1, intArrayOf(img.texId), 0)
+                    }
+                }
             }
         }
-
-        // Buat atau pertahankan slot untuk setiap klip video/gambar
-        project.clips.forEach { clip ->
-            if (clip.isImage) {
-                val existingImg = imageTextures[clip.id]
-                if (existingImg == null || existingImg.uri != clip.uri) {
-                    if (existingImg != null) {
-                        glHandler.post { GLES20.glDeleteTextures(1, intArrayOf(existingImg.texId), 0) }
-                    }
-                    loadImageTextureAsync(clip)
-                }
-            } else {
-                val sig = "${clip.uri}|${clip.sourceInMs}|${clip.sourceOutMs}"
-                val existing = videoSlots[clip.id]
-                if (existing == null || existing.signature != sig) {
-                    if (existing != null) {
-                        existing.player.release()
-                        glHandler.post {
-                            existing.surface.release()
-                            existing.surfaceTexture.release()
-                            GLES20.glDeleteTextures(1, intArrayOf(existing.oesTexId), 0)
+        project.clips.filter { it.isImage }.forEach { clip ->
+            val existingImg = imageTextures[clip.id]
+            if (existingImg == null || existingImg.uri != clip.uri) {
+                if (existingImg != null) {
+                    glHandler.post {
+                        if (ensureGlContextForResource()) {
+                            GLES20.glDeleteTextures(1, intArrayOf(existingImg.texId), 0)
                         }
                     }
-                    createVideoSlot(clip, sig)
                 }
+                loadImageTextureAsync(clip)
+            }
+        }
+
+        // 2. Kelola windowed video decoders (aktif sekarang + 1 prewarm berikutnya)
+        val neededClips = selectWindowedVideoClips(project, nowMs)
+        val neededIds = neededClips.map { it.id }.toSet()
+        val nowWall = SystemClock.elapsedRealtime()
+
+        // Pisahkan slot yang tidak lagi di window aktif agar bisa di-reuse oleh URI yang sama!
+        val idleSlots = mutableListOf<VideoDecoderSlot>()
+        videoSlots.keys.filter { it !in neededIds }.forEach { oldId ->
+            videoSlots.remove(oldId)?.let { slot ->
+                if (slot.player.isPlaying) slot.player.pause()
+                idleSlots.add(slot)
+            }
+        }
+
+        neededClips.forEach { clip ->
+            val existing = videoSlots[clip.id]
+            if (existing != null && existing.uri == clip.uri) {
+                existing.lastUsedWallMs = nowWall
+                return@forEach
+            }
+            if (existing != null) {
+                releaseVideoSlot(existing)
+                videoSlots.remove(clip.id)
+            }
+
+            // Coba reuse idle slot dengan URI yang sama (0 decoder rebuild saat ganti slot template / Undo / Redo!)
+            val reusableIdx = idleSlots.indexOfFirst { it.uri == clip.uri }
+            if (reusableIdx >= 0) {
+                val reused = idleSlots.removeAt(reusableIdx)
+                reused.clipId = clip.id
+                reused.lastUsedWallMs = nowWall
+                reused.lastSeekTargetMs = -1L
+                videoSlots[clip.id] = reused
+                PreviewDiagnostics.logDecoder("Reused warm decoder for clip=${clip.id} uri=${clip.uri}")
+                val snap = TimelineEngine.snapshotAt(project, nowMs)
+                snap.videoLayers.firstOrNull { it.clip.id == clip.id }?.let { layer ->
+                    val target = layer.sourceTimeMs(nowMs)
+                    reused.player.seekTo(target)
+                    reused.lastSeekTargetMs = target
+                    if (clock.isPlaying) reused.player.play()
+                }
+            } else {
+                createVideoSlot(clip)
+            }
+        }
+
+        // Lepas sisa idle slots yang tidak terpakai
+        idleSlots.forEach { releaseVideoSlot(it) }
+    }
+
+    private fun releaseVideoSlot(slot: VideoDecoderSlot) {
+        runCatching {
+            slot.player.clearVideoSurface()
+            slot.player.release()
+        }
+        PreviewDiagnostics.onVideoDecoderReleased(slot.clipId)
+        glHandler.post {
+            if (ensureGlContextForResource()) {
+                runCatching { slot.surface.release() }
+                runCatching { slot.surfaceTexture.release() }
+                GLES20.glDeleteTextures(1, intArrayOf(slot.oesTexId), 0)
             }
         }
     }
 
-    private fun createVideoSlot(clip: Clip, signature: String) {
+    private fun createVideoSlot(clip: Clip) {
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(1_000, 5_000, 200, 400)
+            .build()
+
         val player = ExoPlayer.Builder(context)
+            .setLoadControl(loadControl)
             .setSeekParameters(SeekParameters.CLOSEST_SYNC)
             .build()
             .apply {
                 volume = 0f // Audio dikelola terpusat oleh MultiAudioSyncMixer
-                val cfg = MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionMs(clip.sourceInMs)
-                    .setEndPositionMs(clip.sourceOutMs)
-                    .build()
-                setMediaItem(MediaItem.Builder().setUri(clip.uri).setClippingConfiguration(cfg).build())
+                setScrubbingModeEnabled(scrubbing)
+                // Tanpa ClippingConfiguration agar satu ExoPlayer dapat dipakai ulang lintas slot template
+                setMediaItem(MediaItem.Builder().setUri(clip.uri).build())
                 addListener(object : Player.Listener {
                     override fun onVideoSizeChanged(videoSize: VideoSize) {
                         if (videoSize.width > 0 && videoSize.height > 0) {
@@ -323,28 +516,52 @@ class GlCompositorEngine(
                         }
                     }
 
+                    override fun onRenderedFirstFrame() {
+                        videoSlots[clip.id]?.hasFrame = true
+                        recoveryAttempts = 0
+                        PreviewDiagnostics.logInit("First frame rendered clip=${clip.id}")
+                        requestRender()
+                    }
+
                     override fun onPlayerError(error: PlaybackException) {
-                        onError("Decoder klip gagal: ${error.errorCodeName}")
+                        val msg = "Decoder klip gagal (${error.errorCodeName})"
+                        PreviewDiagnostics.recordError(PreviewDiagnostics.TAG_DECODER, "$msg clip=${clip.id}", error)
+                        handleDecoderFailure(clip.id, error)
                     }
                 })
                 prepare()
             }
 
+        PreviewDiagnostics.onVideoDecoderCreated(clip.id, clip.uri)
+
         glHandler.post {
             if (released) {
-                mainHandler.post { player.release() }
+                mainHandler.post {
+                    runCatching { player.release() }
+                    PreviewDiagnostics.onVideoDecoderReleased(clip.id)
+                }
                 return@post
             }
-            if (eglDisplay == EGL14.EGL_NO_DISPLAY) initEglIfNeeded()
-            if (eglDisplay != EGL14.EGL_NO_DISPLAY && eglContext != EGL14.EGL_NO_CONTEXT) {
-                val targetSurf = if (eglSurface != EGL14.EGL_NO_SURFACE) eglSurface else EGL14.EGL_NO_SURFACE
-                if (targetSurf != EGL14.EGL_NO_SURFACE) {
-                    EGL14.eglMakeCurrent(eglDisplay, targetSurf, targetSurf, eglContext)
+            if (!ensureGlContextForResource()) {
+                PreviewDiagnostics.recordError(PreviewDiagnostics.TAG_SURFACE, "Gagal menyiapkan EGLContext untuk SurfaceTexture")
+                mainHandler.post {
+                    runCatching { player.release() }
+                    PreviewDiagnostics.onVideoDecoderReleased(clip.id)
                 }
+                return@post
             }
+
             val texIds = IntArray(1)
             GLES20.glGenTextures(1, texIds, 0)
             val oesTex = texIds[0]
+            if (oesTex == 0) {
+                PreviewDiagnostics.recordError(PreviewDiagnostics.TAG_SURFACE, "glGenTextures mengembalikan 0 untuk OES texture")
+                mainHandler.post {
+                    runCatching { player.release() }
+                    PreviewDiagnostics.onVideoDecoderReleased(clip.id)
+                }
+                return@post
+            }
             GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex)
             GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
             GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
@@ -353,7 +570,7 @@ class GlCompositorEngine(
 
             val st = SurfaceTexture(oesTex)
             val surf = Surface(st)
-            val slot = VideoDecoderSlot(clip.id, signature, oesTex, st, surf, player)
+            val slot = VideoDecoderSlot(clip.id, clip.uri, oesTex, st, surf, player)
             st.setOnFrameAvailableListener({
                 slot.hasFrame = true
                 requestRender()
@@ -361,30 +578,71 @@ class GlCompositorEngine(
             videoSlots[clip.id] = slot
 
             mainHandler.post {
-                if (!released) {
-                    player.setVideoSurface(surf)
-                    val cur = clock.currentPositionMs()
-                    val layer = currentProject?.let { TimelineEngine.snapshotAt(it, cur).videoLayers.firstOrNull { l -> l.clip.id == clip.id } }
-                    if (layer != null) {
-                        player.seekTo(layer.sourceTimeMs(cur))
-                        if (clock.isPlaying) player.play()
+                if (released || videoSlots[clip.id] !== slot) {
+                    releaseVideoSlot(slot)
+                    return@post
+                }
+                player.setVideoSurface(surf)
+                slot.surfaceAttached = true
+                val cur = clock.currentPositionMs()
+                val layer = currentProject?.let {
+                    TimelineEngine.snapshotAt(it, cur).videoLayers.firstOrNull { l -> l.clip.id == slot.clipId }
+                }
+                if (layer != null) {
+                    val target = layer.sourceTimeMs(cur)
+                    player.seekTo(target)
+                    slot.lastSeekTargetMs = target
+                    slot.lastSeekWallMs = SystemClock.elapsedRealtime()
+                    if (clock.isPlaying) {
+                        val spd = layer.clip.effectiveSpeed.coerceIn(0.1f, 100f)
+                        slot.lastSpeed = spd
+                        player.setPlaybackSpeed(spd)
+                        player.play()
                     }
+                } else {
+                    player.seekTo(clip.sourceInMs)
+                    slot.lastSeekTargetMs = clip.sourceInMs
                 }
             }
+        }
+    }
+
+    private fun handleDecoderFailure(clipId: String, error: PlaybackException) {
+        if (released) return
+        val isDecoderPressure = error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+            error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
+            error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES
+
+        if (isDecoderPressure && recoveryAttempts < MAX_AUTO_RECOVERY_ATTEMPTS) {
+            recoveryAttempts++
+            if (maxConcurrentDecoders > 1) {
+                maxConcurrentDecoders = 1
+                PreviewDiagnostics.logRecovery("Tekanan decoder terdeteksi (${error.errorCodeName}); menurunkan maxConcurrentDecoders -> 1 (percobaan $recoveryAttempts)")
+            } else {
+                PreviewDiagnostics.logRecovery("Mencoba pemulihan decoder aman untuk clip=$clipId (percobaan $recoveryAttempts)")
+            }
+            recover(forceResetLimit = false)
+        } else {
+            onError("Decoder klip gagal: ${error.errorCodeName} (${PreviewDiagnostics.snapshotSummary()})")
         }
     }
 
     private fun loadImageTextureAsync(clip: Clip) {
         glHandler.post {
             if (released) return@post
-            val maxDim = if (renderConfig.lowQualityPreview) 640 else 1080
+            val maxDim = if (renderConfig.lowQualityPreview || adaptiveDownscale) 640 else 1080
             val bmp = decodeDownsampledBitmap(clip.uri, maxDim) ?: return@post
-            if (eglDisplay != EGL14.EGL_NO_DISPLAY && eglSurface != EGL14.EGL_NO_SURFACE) {
-                EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
+            if (!ensureGlContextForResource()) {
+                bmp.recycle()
+                return@post
             }
             val texIds = IntArray(1)
             GLES20.glGenTextures(1, texIds, 0)
             val texId = texIds[0]
+            if (texId == 0) {
+                bmp.recycle()
+                return@post
+            }
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texId)
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
@@ -413,21 +671,22 @@ class GlCompositorEngine(
 
     private fun renderFrameOnGlThread() {
         if (released || eglDisplay == EGL14.EGL_NO_DISPLAY || eglSurface == EGL14.EGL_NO_SURFACE) return
-        if (!EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) return
+        if (!makeCurrent(eglSurface)) return
         val project = currentProject ?: return
 
+        val startNs = SystemClock.elapsedRealtimeNanos()
         val nowMs = clock.currentPositionMs()
         val snapshot = TimelineEngine.snapshotAt(project, nowMs)
 
-        // Sinkronisasi halus decoder aktif selama playback
+        // Sinkronisasi decoder hanya dengan threshold lebar + cooldown agar tidak memicu seek-flush loop
         if (clock.isPlaying) {
             mainHandler.post {
-                if (released) return@post
-                syncActiveDecodersDuringPlayback(snapshot.videoLayers, nowMs)
+                if (!released) {
+                    syncActiveDecodersDuringPlayback(snapshot.videoLayers, nowMs)
+                }
             }
         }
 
-        // Render seluruh layer ke pingFbo jika ada layer non-Normal, atau langsung ke window surface
         val hasCustomBlend = snapshot.videoLayers.any { it.clip.blendMode != BlendMode.NORMAL }
         if (hasCustomBlend && pingFbo != 0) {
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, pingFbo)
@@ -454,7 +713,6 @@ class GlCompositorEngine(
                 durationMs = layer.timelineDurationMs,
             )
 
-            // Pilih fungsi blend GL
             when (cfg.blendMode) {
                 BlendMode.NORMAL -> GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
                 BlendMode.ADD -> GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE)
@@ -467,7 +725,7 @@ class GlCompositorEngine(
                 val imgSlot = imageTextures[clip.id] ?: continue
                 val imgAspect = imgSlot.width.toFloat() / imgSlot.height.coerceAtLeast(1).toFloat()
                 drawLayer(
-                    program = tex2dProgram,
+                    handles = tex2dHandles,
                     isOes = false,
                     texId = imgSlot.texId,
                     texMatrix = IDENTITY_MATRIX,
@@ -482,7 +740,7 @@ class GlCompositorEngine(
                 if (!vidSlot.hasFrame) continue
                 val srcAspect = vidSlot.sourceAspect.takeIf { it > 0f } ?: aspect
                 drawLayer(
-                    program = oesProgram,
+                    handles = oesHandles,
                     isOes = true,
                     texId = vidSlot.oesTexId,
                     texMatrix = vidSlot.texMatrix,
@@ -494,22 +752,33 @@ class GlCompositorEngine(
         }
 
         if (hasCustomBlend && pingFbo != 0) {
-            // Salin hasil FBO ke layar utama (window framebuffer 0)
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
             GLES20.glViewport(0, 0, outputWidth, outputHeight)
             GLES20.glDisable(GLES20.GL_BLEND)
             drawLayer(
-                program = tex2dProgram,
+                handles = tex2dHandles,
                 isOes = false,
                 texId = pingTex,
                 texMatrix = IDENTITY_MATRIX,
-                cfg = EffectConfiguration(),
+                cfg = DEFAULT_PASSTHROUGH_CFG,
                 canvasAspect = aspect,
                 sourceAspect = aspect,
             )
         }
 
         EGL14.eglSwapBuffers(eglDisplay, eglSurface)
+
+        val costMs = (SystemClock.elapsedRealtimeNanos() - startNs) / 1_000_000L
+        PreviewDiagnostics.recordFrameRendered(costMs)
+        if (costMs > 45L) {
+            slowFrameStreak++
+            if (slowFrameStreak >= 10 && !adaptiveDownscale) {
+                adaptiveDownscale = true
+                PreviewDiagnostics.logPlayback("Mengaktifkan adaptiveDownscale preview karena GPU render lambat (${costMs}ms)")
+            }
+        } else {
+            slowFrameStreak = 0
+        }
     }
 
     private fun syncActiveDecodersDuringPlayback(activeLayers: List<ResolvedVideoLayer>, nowMs: Long) {
@@ -519,24 +788,37 @@ class GlCompositorEngine(
                 slot.player.pause()
             }
         }
+        val nowWall = SystemClock.elapsedRealtime()
         activeLayers.forEach { layer ->
             if (layer.clip.isImage) return@forEach
             val slot = videoSlots[layer.clip.id] ?: return@forEach
             val targetMs = layer.sourceTimeMs(nowMs)
+            val spd = layer.clip.effectiveSpeed.coerceIn(0.1f, 100f)
+            if (abs(slot.lastSpeed - spd) > 0.01f) {
+                slot.lastSpeed = spd
+                slot.player.setPlaybackSpeed(spd)
+            }
+            val drift = abs(slot.player.currentPosition - targetMs)
+            val cooldownElapsed = (nowWall - slot.lastSeekWallMs) >= PLAYBACK_SEEK_COOLDOWN_MS
             if (!slot.player.isPlaying) {
-                if (abs(slot.player.currentPosition - targetMs) > 60L) {
+                if (drift > 120L && cooldownElapsed) {
+                    slot.lastSeekWallMs = nowWall
+                    slot.lastSeekTargetMs = targetMs
                     slot.player.seekTo(targetMs)
                 }
-                slot.player.setPlaybackSpeed(layer.clip.effectiveSpeed.coerceIn(0.1f, 100f))
-                slot.player.play()
-            } else if (abs(slot.player.currentPosition - targetMs) > 160L) {
+                if (slot.player.playbackState != Player.STATE_ENDED) {
+                    slot.player.play()
+                }
+            } else if (drift > PLAYBACK_DRIFT_THRESHOLD_MS && cooldownElapsed) {
+                slot.lastSeekWallMs = nowWall
+                slot.lastSeekTargetMs = targetMs
                 slot.player.seekTo(targetMs)
             }
         }
     }
 
     private fun drawLayer(
-        program: Int,
+        handles: ProgramHandles?,
         isOes: Boolean,
         texId: Int,
         texMatrix: FloatArray,
@@ -544,54 +826,50 @@ class GlCompositorEngine(
         canvasAspect: Float,
         sourceAspect: Float,
     ) {
-        if (program == 0 || cfg.opacity <= 0.001f) return
+        if (handles == null || handles.program == 0 || cfg.opacity <= 0.001f) return
         val buf = quadBuffer ?: return
 
-        GLES20.glUseProgram(program)
+        GLES20.glUseProgram(handles.program)
 
-        val mvp = FloatArray(16)
-        Matrix.setIdentityM(mvp, 0)
+        Matrix.setIdentityM(mvpMatrix, 0)
         val ndcX = (cfg.posX * 2f - 1f)
         val ndcY = (1f - cfg.posY * 2f)
-        Matrix.translateM(mvp, 0, ndcX, ndcY, 0f)
-        Matrix.scaleM(mvp, 0, 1f / canvasAspect, 1f, 1f)
-        Matrix.rotateM(mvp, 0, -cfg.rotationDeg, 0f, 0f, 1f)
-        Matrix.scaleM(mvp, 0, canvasAspect, 1f, 1f)
+        Matrix.translateM(mvpMatrix, 0, ndcX, ndcY, 0f)
+        Matrix.scaleM(mvpMatrix, 0, 1f / canvasAspect, 1f, 1f)
+        Matrix.rotateM(mvpMatrix, 0, -cfg.rotationDeg, 0f, 0f, 1f)
+        Matrix.scaleM(mvpMatrix, 0, canvasAspect, 1f, 1f)
         val fit = AspectFitCalculator.compute(sourceAspect, canvasAspect, cfg.aspectMode)
         val sx = (if (cfg.mirrorH) -cfg.scale else cfg.scale) * fit.scaleX
         val sy = cfg.scale * fit.scaleY
-        Matrix.scaleM(mvp, 0, sx, sy, 1f)
+        Matrix.scaleM(mvpMatrix, 0, sx, sy, 1f)
 
-        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "uMvpMatrix"), 1, false, mvp, 0)
-        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "uTexMatrix"), 1, false, texMatrix, 0)
+        GLES20.glUniformMatrix4fv(handles.uMvpMatrix, 1, false, mvpMatrix, 0)
+        GLES20.glUniformMatrix4fv(handles.uTexMatrix, 1, false, texMatrix, 0)
 
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(
             if (isOes) GLES11Ext.GL_TEXTURE_EXTERNAL_OES else GLES20.GL_TEXTURE_2D,
             texId,
         )
-        GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uTexture"), 0)
+        GLES20.glUniform1i(handles.uTexture, 0)
 
-        GLES20.glUniform4f(
-            GLES20.glGetUniformLocation(program, "uCrop"),
-            cfg.cropLeft, cfg.cropTop, cfg.cropRight, cfg.cropBottom,
-        )
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uBrightness"), cfg.brightness)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uContrast"), cfg.contrast)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uSaturation"), cfg.saturation)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uExposure"), cfg.exposure)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uTemperature"), cfg.temperature)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uTint"), cfg.tint)
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(program, "uRgbScale"), cfg.redScale, cfg.greenScale, cfg.blueScale)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uBlur"), cfg.blur)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uSharpen"), cfg.sharpen)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uVignette"), cfg.vignette)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uPixelate"), cfg.pixelate)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uRgbShift"), cfg.rgbShift)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uFlash"), cfg.flashAmount)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uOpacity"), cfg.opacity)
+        GLES20.glUniform4f(handles.uCrop, cfg.cropLeft, cfg.cropTop, cfg.cropRight, cfg.cropBottom)
+        GLES20.glUniform1f(handles.uBrightness, cfg.brightness)
+        GLES20.glUniform1f(handles.uContrast, cfg.contrast)
+        GLES20.glUniform1f(handles.uSaturation, cfg.saturation)
+        GLES20.glUniform1f(handles.uExposure, cfg.exposure)
+        GLES20.glUniform1f(handles.uTemperature, cfg.temperature)
+        GLES20.glUniform1f(handles.uTint, cfg.tint)
+        GLES20.glUniform3f(handles.uRgbScale, cfg.redScale, cfg.greenScale, cfg.blueScale)
+        GLES20.glUniform1f(handles.uBlur, cfg.blur)
+        GLES20.glUniform1f(handles.uSharpen, cfg.sharpen)
+        GLES20.glUniform1f(handles.uVignette, cfg.vignette)
+        GLES20.glUniform1f(handles.uPixelate, cfg.pixelate)
+        GLES20.glUniform1f(handles.uRgbShift, cfg.rgbShift)
+        GLES20.glUniform1f(handles.uFlash, cfg.flashAmount)
+        GLES20.glUniform1f(handles.uOpacity, cfg.opacity)
         GLES20.glUniform2f(
-            GLES20.glGetUniformLocation(program, "uTexelSize"),
+            handles.uTexelSize,
             1f / outputWidth.coerceAtLeast(1),
             1f / outputHeight.coerceAtLeast(1),
         )
@@ -599,24 +877,22 @@ class GlCompositorEngine(
         val kr = ((cfg.chromaColorArgb shr 16) and 0xFF) / 255f
         val kg = ((cfg.chromaColorArgb shr 8) and 0xFF) / 255f
         val kb = (cfg.chromaColorArgb and 0xFF) / 255f
-        GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uChromaEnabled"), if (cfg.chromaEnabled) 1 else 0)
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(program, "uChromaColor"), kr, kg, kb)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uChromaTolerance"), cfg.chromaTolerance)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uChromaSoftness"), cfg.chromaSoftness)
+        GLES20.glUniform1i(handles.uChromaEnabled, if (cfg.chromaEnabled) 1 else 0)
+        GLES20.glUniform3f(handles.uChromaColor, kr, kg, kb)
+        GLES20.glUniform1f(handles.uChromaTolerance, cfg.chromaTolerance)
+        GLES20.glUniform1f(handles.uChromaSoftness, cfg.chromaSoftness)
 
-        val aPos = GLES20.glGetAttribLocation(program, "aPosition")
-        val aTex = GLES20.glGetAttribLocation(program, "aTexCoord")
         buf.position(0)
-        GLES20.glEnableVertexAttribArray(aPos)
-        GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 16, buf)
+        GLES20.glEnableVertexAttribArray(handles.aPosition)
+        GLES20.glVertexAttribPointer(handles.aPosition, 2, GLES20.GL_FLOAT, false, 16, buf)
         buf.position(2)
-        GLES20.glEnableVertexAttribArray(aTex)
-        GLES20.glVertexAttribPointer(aTex, 2, GLES20.GL_FLOAT, false, 16, buf)
+        GLES20.glEnableVertexAttribArray(handles.aTexCoord)
+        GLES20.glVertexAttribPointer(handles.aTexCoord, 2, GLES20.GL_FLOAT, false, 16, buf)
 
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
-        GLES20.glDisableVertexAttribArray(aPos)
-        GLES20.glDisableVertexAttribArray(aTex)
+        GLES20.glDisableVertexAttribArray(handles.aPosition)
+        GLES20.glDisableVertexAttribArray(handles.aTexCoord)
     }
 
     private fun initEglIfNeeded() {
@@ -644,6 +920,33 @@ class GlCompositorEngine(
             val fallbackAttrs = intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE)
             eglContext = EGL14.eglCreateContext(eglDisplay, eglConfig, EGL14.EGL_NO_CONTEXT, fallbackAttrs, 0)
         }
+        val cfg = eglConfig
+        if (cfg != null && pbufferSurface == EGL14.EGL_NO_SURFACE) {
+            pbufferSurface = EGL14.eglCreatePbufferSurface(
+                eglDisplay,
+                cfg,
+                intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE),
+                0,
+            )
+        }
+    }
+
+    private fun ensureGlContextForResource(): Boolean {
+        initEglIfNeeded()
+        if (eglDisplay == EGL14.EGL_NO_DISPLAY || eglContext == EGL14.EGL_NO_CONTEXT) return false
+        val target = if (eglSurface != EGL14.EGL_NO_SURFACE) eglSurface else pbufferSurface
+        if (target == EGL14.EGL_NO_SURFACE) return false
+        return makeCurrent(target)
+    }
+
+    private fun makeCurrent(surface: EGLSurface): Boolean {
+        if (eglDisplay == EGL14.EGL_NO_DISPLAY || eglContext == EGL14.EGL_NO_CONTEXT || surface == EGL14.EGL_NO_SURFACE) {
+            return false
+        }
+        if (EGL14.eglGetCurrentContext() == eglContext && EGL14.eglGetCurrentSurface(EGL14.EGL_DRAW) == surface) {
+            return true
+        }
+        return EGL14.eglMakeCurrent(eglDisplay, surface, surface, eglContext)
     }
 
     private fun destroyWindowSurface() {
@@ -667,11 +970,11 @@ class GlCompositorEngine(
                 .asFloatBuffer()
                 .apply { put(vertices); position(0) }
         }
-        if (oesProgram == 0) {
-            oesProgram = compileProgram(VERTEX_SHADER, buildFragmentShader(isOes = true))
+        if (oesHandles == null) {
+            oesHandles = ProgramHandles(compileProgram(VERTEX_SHADER, buildFragmentShader(isOes = true)))
         }
-        if (tex2dProgram == 0) {
-            tex2dProgram = compileProgram(VERTEX_SHADER, buildFragmentShader(isOes = false))
+        if (tex2dHandles == null) {
+            tex2dHandles = ProgramHandles(compileProgram(VERTEX_SHADER, buildFragmentShader(isOes = false)))
         }
     }
 
@@ -721,23 +1024,37 @@ class GlCompositorEngine(
         if (released) return
         released = true
         mainHandler.removeCallbacksAndMessages(null)
-        videoSlots.values.forEach { it.player.release() }
+        val slotsToRelease = videoSlots.values.toList()
+        videoSlots.clear()
+        mainHandler.post {
+            slotsToRelease.forEach { slot ->
+                runCatching {
+                    slot.player.clearVideoSurface()
+                    slot.player.release()
+                }
+                PreviewDiagnostics.onVideoDecoderReleased(slot.clipId)
+            }
+        }
         glHandler.post {
-            videoSlots.values.forEach { slot ->
-                slot.surface.release()
-                slot.surfaceTexture.release()
+            ensureGlContextForResource()
+            slotsToRelease.forEach { slot ->
+                runCatching { slot.surface.release() }
+                runCatching { slot.surfaceTexture.release() }
                 GLES20.glDeleteTextures(1, intArrayOf(slot.oesTexId), 0)
             }
-            videoSlots.clear()
             imageTextures.values.forEach { img ->
                 GLES20.glDeleteTextures(1, intArrayOf(img.texId), 0)
             }
             imageTextures.clear()
             if (pingFbo != 0) GLES20.glDeleteFramebuffers(1, intArrayOf(pingFbo), 0)
             if (pingTex != 0) GLES20.glDeleteTextures(1, intArrayOf(pingTex), 0)
-            if (oesProgram != 0) GLES20.glDeleteProgram(oesProgram)
-            if (tex2dProgram != 0) GLES20.glDeleteProgram(tex2dProgram)
+            oesHandles?.let { if (it.program != 0) GLES20.glDeleteProgram(it.program) }
+            tex2dHandles?.let { if (it.program != 0) GLES20.glDeleteProgram(it.program) }
             destroyWindowSurface()
+            if (eglDisplay != EGL14.EGL_NO_DISPLAY && pbufferSurface != EGL14.EGL_NO_SURFACE) {
+                EGL14.eglDestroySurface(eglDisplay, pbufferSurface)
+                pbufferSurface = EGL14.EGL_NO_SURFACE
+            }
             if (eglDisplay != EGL14.EGL_NO_DISPLAY && eglContext != EGL14.EGL_NO_CONTEXT) {
                 EGL14.eglDestroyContext(eglDisplay, eglContext)
                 EGL14.eglTerminate(eglDisplay)
@@ -749,7 +1066,13 @@ class GlCompositorEngine(
     }
 
     companion object {
+        private const val DEFAULT_MAX_DECODERS = 3
+        private const val MAX_AUTO_RECOVERY_ATTEMPTS = 2
+        private const val PLAYBACK_DRIFT_THRESHOLD_MS = 350L
+        private const val PLAYBACK_SEEK_COOLDOWN_MS = 600L
+
         private val IDENTITY_MATRIX = FloatArray(16).apply { Matrix.setIdentityM(this, 0) }
+        private val DEFAULT_PASSTHROUGH_CFG = EffectConfiguration()
 
         private const val VERTEX_SHADER = """#version 300 es
             in vec4 aPosition;
