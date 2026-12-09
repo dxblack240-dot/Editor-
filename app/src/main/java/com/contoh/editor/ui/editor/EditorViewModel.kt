@@ -102,6 +102,7 @@ class EditorViewModel(private val projectId: String, private val repo: ProjectRe
 
     fun moveClipTo(clipId: String, toIndex: Int) = edit { EditCommands.moveClipTo(it, clipId, toIndex) }
     fun setAspect(w: Int, h: Int) = edit { EditCommands.setAspect(it, w, h) }
+    fun setClipAspectMode(clipId: String, mode: ClipAspectMode) = edit { EditCommands.setClipAspectMode(it, clipId, mode) }
     fun addClip(c: Clip) = edit { EditCommands.addClip(it, c) }
     fun addClips(clips: List<Clip>) = edit { EditCommands.addClips(it, clips) }
     fun setClipVolume(clipId: String, volume: Float) = edit { EditCommands.setClipVolume(it, clipId, volume) }
@@ -234,7 +235,12 @@ class EditorViewModel(private val projectId: String, private val repo: ProjectRe
     fun applyAutoCuts(clipId: String, cutsMs: List<Long>) = edit { EditCommands.applyAutoCuts(it, clipId, cutsMs) }
     fun applyTrackingKeyframes(targetId: String, kfs: List<Keyframe>) =
         edit { EditCommands.applyTrackingKeyframes(it, targetId, kfs) }
-    fun applyTemplate(tpl: VideoTemplate) = edit { EditCommands.applyTemplate(it, tpl, it.clips) }
+    val favoriteTemplateIds = MutableStateFlow<Set<String>>(emptySet())
+    fun toggleFavoriteTemplate(templateId: String) {
+        val cur = favoriteTemplateIds.value
+        favoriteTemplateIds.value = if (templateId in cur) cur - templateId else cur + templateId
+    }
+    fun applyTemplate(tpl: VideoTemplate) = edit { EditCommands.applyTemplate(it, tpl, it.mainClips.ifEmpty { it.clips }) }
 
     fun undo() { stack?.undo(); publish(save = true) }
     fun redo() { stack?.redo(); publish(save = true) }

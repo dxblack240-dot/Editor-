@@ -543,36 +543,69 @@ object EditCommands {
         return p.copy(keyframes = cleaned + generated)
     }
 
+    fun setClipAspectMode(p: Project, clipId: String, aspectMode: ClipAspectMode): Project =
+        p.copy(clips = p.clips.map { c -> if (c.id == clipId) c.copy(aspectMode = aspectMode) else c })
+
     fun applyTemplate(p: Project, template: VideoTemplate, providedClips: List<Clip>): Project {
-        if (providedClips.isEmpty()) return p
+        val pool = providedClips.filter { it.trackKind == TrackKind.MAIN }.ifEmpty { providedClips }
+        if (pool.isEmpty() || template.slots.isEmpty()) return p
+        val safeSpeed = template.speed.coerceIn(0.25f, 4.0f)
         val slottedClips = template.slots.mapIndexed { idx, slot ->
-            val src = providedClips[idx % providedClips.size]
+            val src = pool[idx % pool.size]
+            val pass = idx / pool.size
             if (src.isImage) {
                 src.copy(
                     id = UUID.randomUUID().toString(),
                     sourceInMs = 0L,
-                    sourceOutMs = slot.durationMs.coerceAtMost(src.sourceDurationMs),
+                    sourceOutMs = slot.durationMs.coerceIn(EditRules.MIN_CLIP_MS, src.sourceDurationMs.coerceAtLeast(EditRules.MIN_CLIP_MS)),
+                    speed = safeSpeed,
                     trackKind = TrackKind.MAIN,
                 )
             } else {
-                val dur = slot.durationMs.coerceIn(EditRules.MIN_CLIP_MS, src.sourceDurationMs)
+                val desiredSourceDur = (slot.durationMs * safeSpeed).toLong().coerceIn(EditRules.MIN_CLIP_MS, src.sourceDurationMs)
+                val maxStart = (src.sourceDurationMs - desiredSourceDur).coerceAtLeast(0L)
+                val startOffset = if (maxStart > 0L && pass > 0) ((pass * desiredSourceDur) % (maxStart + 1L)) else 0L
                 src.copy(
                     id = UUID.randomUUID().toString(),
-                    sourceInMs = 0L,
-                    sourceOutMs = dur,
+                    sourceInMs = startOffset,
+                    sourceOutMs = (startOffset + desiredSourceDur).coerceAtMost(src.sourceDurationMs),
+                    speed = safeSpeed,
                     trackKind = TrackKind.MAIN,
                 )
             }
         }
         val texts = if (!template.defaultText.isNullOrBlank()) {
-            listOf(TextItem(content = template.defaultText, startMs = 0L, durationMs = slottedClips.first().durationMs))
+            listOf(
+                TextItem(
+                    content = template.defaultText,
+                    startMs = 0L,
+                    durationMs = slottedClips.first().timelineDurationMs,
+                    fontKey = template.textFontKey,
+                    colorArgb = template.textColorArgb,
+                )
+            )
         } else {
             p.textItems
         }
+        val overlayIds = p.overlayClips.map { it.id }.toSet()
+        val preservedOverlayEffects = p.effects.filter { it.clipId in overlayIds }
         val tplEffects = buildList {
+            addAll(preservedOverlayEffects)
             slottedClips.forEachIndexed { idx, c ->
+                template.filterKey?.let { fk ->
+                    add(ClipEffect(clipId = c.id, kind = EffectKind.FILTER, presetKey = fk, intensity = template.filterIntensity))
+                }
                 template.effectKey?.let { ek ->
                     add(ClipEffect(clipId = c.id, kind = EffectKind.EFFECT, presetKey = ek, intensity = 0.9f))
+                }
+                template.animInKey?.let { ai ->
+                    add(ClipEffect(clipId = c.id, kind = EffectKind.ANIMATION_IN, presetKey = ai, durationMs = 350L))
+                }
+                template.animOutKey?.let { ao ->
+                    add(ClipEffect(clipId = c.id, kind = EffectKind.ANIMATION_OUT, presetKey = ao, durationMs = 350L))
+                }
+                template.animComboKey?.let { ac ->
+                    add(ClipEffect(clipId = c.id, kind = EffectKind.ANIMATION_COMBO, presetKey = ac, durationMs = 500L))
                 }
                 if (idx < slottedClips.lastIndex && template.transitionKey != null) {
                     add(ClipEffect(clipId = c.id, kind = EffectKind.TRANSITION_OUT, presetKey = template.transitionKey, durationMs = 280L))
@@ -582,7 +615,7 @@ object EditCommands {
         return p.copy(
             aspectW = template.aspectW,
             aspectH = template.aspectH,
-            clips = slottedClips,
+            clips = slottedClips + p.overlayClips,
             effects = tplEffects,
             textItems = texts,
         )

@@ -204,7 +204,12 @@ class ExportManager(private val context: Context) {
                 c, clipEffects, project.keyframes, w.toFloat() / h.toFloat(),
             )
             val videoEffects = buildList {
-                add(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT))
+                val layoutMode = if (c.aspectMode == com.contoh.editor.domain.ClipAspectMode.FILL) {
+                    Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP
+                } else {
+                    Presentation.LAYOUT_SCALE_TO_FIT
+                }
+                add(Presentation.createForWidthAndHeight(w, h, layoutMode))
                 addAll(mappedEffects)
                 if (!c.isImage && c.speedCurve.size < 2 && c.effectiveSpeed != 1.0f) {
                     @Suppress("DEPRECATION") // kecepatan tetap; kurva memakai SpeedProvider di bawah
@@ -250,7 +255,12 @@ class ExportManager(private val context: Context) {
                     c, clipEffects, project.keyframes, renderCfg.aspectRatio,
                 )
                 val videoEffects = buildList {
-                    add(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT))
+                    val layoutMode = if (c.aspectMode == com.contoh.editor.domain.ClipAspectMode.FILL) {
+                    Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP
+                } else {
+                    Presentation.LAYOUT_SCALE_TO_FIT
+                }
+                add(Presentation.createForWidthAndHeight(w, h, layoutMode))
                     addAll(mappedEffects)
                     if (!c.isImage && c.speedCurve.size < 2 && c.effectiveSpeed != 1.0f) {
                         @Suppress("DEPRECATION")

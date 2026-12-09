@@ -1,5 +1,7 @@
 package com.contoh.editor.domain
 
+import com.contoh.editor.media.TemplateCatalog
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -227,5 +229,61 @@ class MultiTrackPreviewAndParityTest {
         assertEquals(0.9f, cfg.cropRight, 0.001f)
         assertEquals(0.85f, cfg.cropBottom, 0.001f)
         assertEquals(ClipAspectMode.FIT, cfg.aspectMode)
+    }
+
+    @Test
+    fun templateCatalogCoversAllEightCategoriesWithDistinctConfigs() {
+        val all = TemplateCatalog.all
+        assertTrue(all.size >= 50)
+        assertEquals(all.size, all.map { it.id }.distinct().size)
+        val coveredCategories = all.map { it.category }.toSet()
+        assertEquals(TemplateCategory.entries.toSet(), coveredCategories)
+        all.forEach { tpl ->
+            assertTrue(tpl.slots.isNotEmpty())
+            assertTrue(tpl.aspectW > 0 && tpl.aspectH > 0)
+            assertTrue(tpl.speed > 0f)
+        }
+    }
+
+    @Test
+    fun applyTemplateHandlesFewerAndMoreClipsAndAppliesFullConfig() {
+        val base = Project(
+            id = "p_tpl",
+            name = "Tpl Test",
+            clips = listOf(
+                mainClip("m1", 10_000L),
+                overlayClip("ov1", startMs = 500L, durMs = 2_000L),
+            ),
+        )
+        val tpl = TemplateCatalog.all.first { it.id == "tpl_cinematic_film" }
+        val appliedFewer = EditCommands.applyTemplate(base, tpl, base.mainClips)
+        assertEquals(tpl.slots.size, appliedFewer.mainClips.size)
+        assertEquals(1, appliedFewer.overlayClips.size)
+        assertEquals(tpl.aspectW, appliedFewer.aspectW)
+        assertEquals(tpl.aspectH, appliedFewer.aspectH)
+        assertTrue(appliedFewer.effects.any { it.kind == EffectKind.FILTER && it.presetKey == tpl.filterKey })
+        assertTrue(appliedFewer.effects.any { it.kind == EffectKind.EFFECT && it.presetKey == tpl.effectKey })
+        assertTrue(appliedFewer.effects.any { it.kind == EffectKind.TRANSITION_OUT && it.presetKey == tpl.transitionKey })
+        assertTrue(appliedFewer.effects.any { it.kind == EffectKind.ANIMATION_IN && it.presetKey == tpl.animInKey })
+        assertTrue(appliedFewer.effects.any { it.kind == EffectKind.ANIMATION_OUT && it.presetKey == tpl.animOutKey })
+        assertEquals(tpl.textFontKey, appliedFewer.textItems.first().fontKey)
+
+        // Empty media -> no-op
+        assertEquals(base, EditCommands.applyTemplate(base, tpl, emptyList()))
+
+        // More clips than slots -> maps cleanly to slot count
+        val manyClips = (1..8).map { mainClip("c$it", 5_000L) }
+        val appliedMore = EditCommands.applyTemplate(base, tpl, manyClips)
+        assertEquals(tpl.slots.size, appliedMore.mainClips.size)
+    }
+
+    @Test
+    fun setClipAspectModeTogglesFitAndFill() {
+        val p = Project(id = "p_mode", name = "Mode", clips = listOf(mainClip("m1", 5_000L)))
+        assertEquals(ClipAspectMode.FIT, p.mainClips.first().aspectMode)
+        val filled = EditCommands.setClipAspectMode(p, "m1", ClipAspectMode.FILL)
+        assertEquals(ClipAspectMode.FILL, filled.mainClips.first().aspectMode)
+        val refit = EditCommands.setClipAspectMode(filled, "m1", ClipAspectMode.FIT)
+        assertEquals(ClipAspectMode.FIT, refit.mainClips.first().aspectMode)
     }
 }

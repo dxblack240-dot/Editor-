@@ -264,14 +264,38 @@ data class TemplateSlot(
     val allowImage: Boolean = true,
 )
 
+enum class TemplateCategory(val label: String) {
+    CINEMATIC("Cinematic"),
+    JEDAG_JEDUG("Jedag-Jedug & Beat"),
+    SOCIAL("Media Sosial"),
+    PHOTOGRAPHY("Photography & Slideshow"),
+    GAMING("Gaming"),
+    AESTHETIC("Modern & Aesthetic"),
+    PROMO("Promo & Bisnis"),
+    TYPOGRAPHY("Teks & Typography"),
+}
+
 data class VideoTemplate(
     val id: String,
     val name: String,
     val description: String,
+    val category: TemplateCategory = TemplateCategory.SOCIAL,
     val aspectW: Int = 9,
     val aspectH: Int = 16,
     val slots: List<TemplateSlot>,
     val defaultText: String? = null,
     val effectKey: String? = null,
     val transitionKey: String? = null,
+    val filterKey: String? = null,
+    val filterIntensity: Float = 0.85f,
+    val animInKey: String? = null,
+    val animOutKey: String? = null,
+    val animComboKey: String? = null,
+    val speed: Float = 1.0f,
+    val beatSyncBpm: Int? = null,
+    val textFontKey: String = "builtin:sans",
+    val textColorArgb: Int = 0xFFFFFFFF.toInt(),
+    val accentColorHex: Long = 0xFFF472B6L,
+    val isPopular: Boolean = false,
+    val isNew: Boolean = false,
 )

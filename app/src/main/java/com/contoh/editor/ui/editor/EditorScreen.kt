@@ -129,6 +129,7 @@ import android.view.TextureView
 import com.contoh.editor.media.PreviewController
 import com.contoh.editor.data.AppGraph
 import com.contoh.editor.domain.Clip
+import com.contoh.editor.domain.ClipAspectMode
 import com.contoh.editor.domain.ClipMotion
 import com.contoh.editor.domain.SpeedCurve
 import com.contoh.editor.domain.EditRules
@@ -187,6 +188,7 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
     val selectedTextId by vm.selectedTextId.collectAsState()
     val selectedAudioId by vm.selectedAudioId.collectAsState()
     val selectedStickerId by vm.selectedStickerId.collectAsState()
+    val favoriteTemplateIds by vm.favoriteTemplateIds.collectAsState()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -1086,7 +1088,9 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                         )
                     }
                     ActiveSheet.TEMPLATE -> TemplatePanelSheet(
-                        availableClips = p.clips,
+                        availableClips = p.mainClips.ifEmpty { p.clips },
+                        favoriteIds = favoriteTemplateIds,
+                        onToggleFavorite = vm::toggleFavoriteTemplate,
                         onApplyTemplate = { tpl ->
                             vm.applyTemplate(tpl)
                             activeSheet = ActiveSheet.NONE
@@ -1095,8 +1099,25 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                     )
                     ActiveSheet.FORMAT -> {
                         val idx = RATIOS.indexOfFirst { it.second == (p.aspectW to p.aspectH) }.coerceAtLeast(0)
-                        Row(Modifier.fillMaxWidth().background(Tokens.surface).padding(horizontal = Spacing.s16, vertical = Spacing.s8)) {
+                        val targetClip = selected ?: mainClips.firstOrNull()
+                        val modeIdx = if (targetClip?.aspectMode == ClipAspectMode.FILL) 1 else 0
+                        Column(
+                            modifier = Modifier.fillMaxWidth().background(Tokens.surface).padding(horizontal = Spacing.s16, vertical = Spacing.s8),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.s8),
+                        ) {
                             SegmentedTabs(RATIOS.map { it.first }, idx, onSelect = { vm.setAspect(RATIOS[it].second.first, RATIOS[it].second.second) })
+                            if (targetClip != null) {
+                                SegmentedTabs(
+                                    items = listOf("Fit (Utuh)", "Fill (Penuh)"),
+                                    selected = modeIdx,
+                                    onSelect = { m ->
+                                        vm.setClipAspectMode(
+                                            targetClip.id,
+                                            if (m == 1) ClipAspectMode.FILL else ClipAspectMode.FIT,
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                     ActiveSheet.NONE -> if (selectedMain != null) TrimControl(selectedMain, vm::trim)
