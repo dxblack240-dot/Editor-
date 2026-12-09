@@ -192,7 +192,7 @@ fun SegmentedTabs(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.s4)) {
+    Row(modifier.horizontalScroll(rememberScrollState()).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.s4)) {
         options.forEachIndexed { index, label ->
             val isSelected = index == selectedIndex
             Box(
@@ -209,6 +209,8 @@ fun SegmentedTabs(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     color = if (isSelected) Tokens.accent else Tokens.textMuted,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }

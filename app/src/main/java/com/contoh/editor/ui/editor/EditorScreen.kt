@@ -94,7 +94,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -351,17 +353,23 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                 val p = project!!
                 // Preview canvas: video utama + overlay + teks + stiker
                 BoxWithConstraints(
-                    Modifier.weight(1f).fillMaxWidth().background(Tokens.bg)
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .heightIn(min = 180.dp)
+                        .background(Tokens.bg)
+                        .clipToBounds()
                         .clickable {
                             vm.selectText(null)
                             vm.selectSticker(null)
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    val ratio = p.aspectW.toFloat() / p.aspectH
-                    val fitWidth = maxWidth.value / maxHeight.value < ratio
+                    val ratio = p.aspectW.toFloat() / p.aspectH.coerceAtLeast(1)
+                    val safeH = maxHeight.value.coerceAtLeast(1f)
+                    val fitWidth = (maxWidth.value / safeH) < ratio
                     Box(
-                        modifier = if (fitWidth) Modifier.fillMaxWidth().aspectRatio(ratio) else Modifier.fillMaxHeight().aspectRatio(ratio),
+                        modifier = (if (fitWidth) Modifier.fillMaxWidth().aspectRatio(ratio) else Modifier.fillMaxHeight().aspectRatio(ratio))
+                            .clipToBounds(),
                     ) {
                         AndroidView(
                             factory = { context ->
@@ -594,7 +602,9 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                 val totalWidthDp = (total * dpPerMs).coerceAtLeast(120f).dp
                 BoxWithConstraints(
                     Modifier.fillMaxWidth()
-                        .heightIn(max = 220.dp)
+                        .heightIn(max = if (activeSheet == ActiveSheet.NONE) 220.dp else 112.dp)
+                        .animateContentSize()
+                        .clipToBounds()
                         .background(Tokens.surface)
                         .pointerInput(Unit) {
                             detectTransformGestures { _, _, zoom, _ ->
@@ -837,6 +847,7 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                 }
 
                 // Panel sheet aktif
+                Box(Modifier.fillMaxWidth().animateContentSize()) {
                 when (activeSheet) {
                     ActiveSheet.TEXT -> TextPanelSheet(
                         textItems = textItems,
@@ -1089,6 +1100,7 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                         }
                     }
                     ActiveSheet.NONE -> if (selectedMain != null) TrimControl(selectedMain, vm::trim)
+                }
                 }
 
                 // Toolbar bawah

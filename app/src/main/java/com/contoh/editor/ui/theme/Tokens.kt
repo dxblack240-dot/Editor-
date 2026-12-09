@@ -71,7 +71,7 @@ object Sizes {
     val trackHeaderWidth = 56.dp
     val rulerTickMajor = 12.dp
     val rulerTickMinor = 6.dp
-    val sheetMaxHeight = 340.dp
+    val sheetMaxHeight = 248.dp
     val tileMin = 88.dp
     val curveHeight = 140.dp
     val transitionBadge = 28.dp

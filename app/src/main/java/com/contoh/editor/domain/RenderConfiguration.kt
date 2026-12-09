@@ -278,3 +278,38 @@ object EffectConfigurationResolver {
         )
     }
 }
+
+/**
+ * Menghitung skala (fitScaleX, fitScaleY) dalam ruang NDC [-1..1] agar frame sumber
+ * berasio [sourceAspect] tampil utuh (ContentScale.Fit) atau penuh (ContentScale.Crop/FILL)
+ * di dalam kanvas berasio [canvasAspect] tanpa distorsi atau terpotong tidak sengaja.
+ */
+object AspectFitCalculator {
+    data class FitScale(val scaleX: Float, val scaleY: Float)
+
+    fun compute(
+        sourceAspect: Float,
+        canvasAspect: Float,
+        aspectMode: ClipAspectMode,
+    ): FitScale {
+        val src = sourceAspect.coerceIn(0.1f, 10f)
+        val dst = canvasAspect.coerceIn(0.1f, 10f)
+        val fitX: Float
+        val fitY: Float
+        if (src > dst) {
+            // Sumber lebih lebar daripada kanvas -> letterbox atas/bawah
+            fitX = 1f
+            fitY = (dst / src).coerceIn(0.05f, 1f)
+        } else {
+            // Sumber lebih tinggi daripada kanvas -> pillarbox kiri/kanan
+            fitX = (src / dst).coerceIn(0.05f, 1f)
+            fitY = 1f
+        }
+        return if (aspectMode == ClipAspectMode.FILL) {
+            val boost = maxOf(1f / fitX, 1f / fitY)
+            FitScale(fitX * boost, fitY * boost)
+        } else {
+            FitScale(fitX, fitY)
+        }
+    }
+}

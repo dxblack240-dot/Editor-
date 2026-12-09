@@ -181,4 +181,51 @@ class MultiTrackPreviewAndParityTest {
         assertTrue(blendEntry.preview)
         assertFalse(blendEntry.export)
     }
+
+    @Test
+    fun aspectFitCalculatorHandlesPortraitLandscapeSquareWithoutCropping() {
+        val portrait = 9f / 16f
+        val landscape = 16f / 9f
+        val square = 1f
+
+        val pInP = AspectFitCalculator.compute(portrait, portrait, ClipAspectMode.FIT)
+        assertEquals(1f, pInP.scaleX, 0.001f)
+        assertEquals(1f, pInP.scaleY, 0.001f)
+
+        val pInL = AspectFitCalculator.compute(portrait, landscape, ClipAspectMode.FIT)
+        assertEquals(portrait / landscape, pInL.scaleX, 0.001f)
+        assertEquals(1f, pInL.scaleY, 0.001f)
+
+        val lInP = AspectFitCalculator.compute(landscape, portrait, ClipAspectMode.FIT)
+        assertEquals(1f, lInP.scaleX, 0.001f)
+        assertEquals(portrait / landscape, lInP.scaleY, 0.001f)
+
+        val sInP = AspectFitCalculator.compute(square, portrait, ClipAspectMode.FIT)
+        assertEquals(1f, sInP.scaleX, 0.001f)
+        assertEquals(portrait, sInP.scaleY, 0.001f)
+
+        val lFillInP = AspectFitCalculator.compute(landscape, portrait, ClipAspectMode.FILL)
+        assertTrue(lFillInP.scaleX >= 1f && lFillInP.scaleY >= 1f)
+    }
+
+    @Test
+    fun cropZoomAndRotationResolveConsistentlyForPreviewAndExport() {
+        val clip = mainClip("c_crop", 6_000L).copy(
+            scale = 1.4f,
+            rotationDeg = 45f,
+            cropLeft = 0.1f,
+            cropTop = 0.15f,
+            cropRight = 0.9f,
+            cropBottom = 0.85f,
+            aspectMode = ClipAspectMode.FIT,
+        )
+        val cfg = EffectConfigurationResolver.resolve(clip, emptyList(), emptyList(), 1_000L, 6_000L)
+        assertEquals(1.4f, cfg.scale, 0.001f)
+        assertEquals(45f, cfg.rotationDeg, 0.001f)
+        assertEquals(0.1f, cfg.cropLeft, 0.001f)
+        assertEquals(0.15f, cfg.cropTop, 0.001f)
+        assertEquals(0.9f, cfg.cropRight, 0.001f)
+        assertEquals(0.85f, cfg.cropBottom, 0.001f)
+        assertEquals(ClipAspectMode.FIT, cfg.aspectMode)
+    }
 }

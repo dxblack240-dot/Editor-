@@ -24,6 +24,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
@@ -32,6 +33,7 @@ import com.contoh.editor.domain.Clip
 import com.contoh.editor.domain.EffectConfiguration
 import com.contoh.editor.domain.EffectConfigurationResolver
 import com.contoh.editor.domain.Project
+import com.contoh.editor.domain.AspectFitCalculator
 import com.contoh.editor.domain.RenderConfiguration
 import com.contoh.editor.domain.ResolvedVideoLayer
 import com.contoh.editor.domain.TimelineClock
@@ -103,8 +105,18 @@ class GlCompositorEngine(
         val player: ExoPlayer,
         @Volatile var hasFrame: Boolean = false,
         @Volatile var lastSeekTargetMs: Long = -1L,
+        @Volatile var videoWidth: Int = 0,
+        @Volatile var videoHeight: Int = 0,
+        @Volatile var pixelWidthHeightRatio: Float = 1f,
         val texMatrix: FloatArray = FloatArray(16).apply { Matrix.setIdentityM(this, 0) },
-    )
+    ) {
+        val sourceAspect: Float
+            get() = if (videoWidth > 0 && videoHeight > 0) {
+                (videoWidth.toFloat() * pixelWidthHeightRatio) / videoHeight.toFloat()
+            } else {
+                0f
+            }
+    }
 
     private class ImageTextureSlot(
         val clipId: String,
@@ -300,6 +312,17 @@ class GlCompositorEngine(
                     .build()
                 setMediaItem(MediaItem.Builder().setUri(clip.uri).setClippingConfiguration(cfg).build())
                 addListener(object : Player.Listener {
+                    override fun onVideoSizeChanged(videoSize: VideoSize) {
+                        if (videoSize.width > 0 && videoSize.height > 0) {
+                            videoSlots[clip.id]?.let { slot ->
+                                slot.videoWidth = videoSize.width
+                                slot.videoHeight = videoSize.height
+                                slot.pixelWidthHeightRatio = videoSize.pixelWidthHeightRatio
+                            }
+                            requestRender()
+                        }
+                    }
+
                     override fun onPlayerError(error: PlaybackException) {
                         onError("Decoder klip gagal: ${error.errorCodeName}")
                     }
@@ -442,6 +465,7 @@ class GlCompositorEngine(
 
             if (clip.isImage) {
                 val imgSlot = imageTextures[clip.id] ?: continue
+                val imgAspect = imgSlot.width.toFloat() / imgSlot.height.coerceAtLeast(1).toFloat()
                 drawLayer(
                     program = tex2dProgram,
                     isOes = false,
@@ -449,12 +473,14 @@ class GlCompositorEngine(
                     texMatrix = IDENTITY_MATRIX,
                     cfg = cfg,
                     canvasAspect = aspect,
+                    sourceAspect = imgAspect,
                 )
             } else {
                 val vidSlot = videoSlots[clip.id] ?: continue
                 runCatching { vidSlot.surfaceTexture.updateTexImage() }
                 vidSlot.surfaceTexture.getTransformMatrix(vidSlot.texMatrix)
                 if (!vidSlot.hasFrame) continue
+                val srcAspect = vidSlot.sourceAspect.takeIf { it > 0f } ?: aspect
                 drawLayer(
                     program = oesProgram,
                     isOes = true,
@@ -462,6 +488,7 @@ class GlCompositorEngine(
                     texMatrix = vidSlot.texMatrix,
                     cfg = cfg,
                     canvasAspect = aspect,
+                    sourceAspect = srcAspect,
                 )
             }
         }
@@ -478,6 +505,7 @@ class GlCompositorEngine(
                 texMatrix = IDENTITY_MATRIX,
                 cfg = EffectConfiguration(),
                 canvasAspect = aspect,
+                sourceAspect = aspect,
             )
         }
 
@@ -514,6 +542,7 @@ class GlCompositorEngine(
         texMatrix: FloatArray,
         cfg: EffectConfiguration,
         canvasAspect: Float,
+        sourceAspect: Float,
     ) {
         if (program == 0 || cfg.opacity <= 0.001f) return
         val buf = quadBuffer ?: return
@@ -528,8 +557,10 @@ class GlCompositorEngine(
         Matrix.scaleM(mvp, 0, 1f / canvasAspect, 1f, 1f)
         Matrix.rotateM(mvp, 0, -cfg.rotationDeg, 0f, 0f, 1f)
         Matrix.scaleM(mvp, 0, canvasAspect, 1f, 1f)
-        val sx = if (cfg.mirrorH) -cfg.scale else cfg.scale
-        Matrix.scaleM(mvp, 0, sx, cfg.scale, 1f)
+        val fit = AspectFitCalculator.compute(sourceAspect, canvasAspect, cfg.aspectMode)
+        val sx = (if (cfg.mirrorH) -cfg.scale else cfg.scale) * fit.scaleX
+        val sy = cfg.scale * fit.scaleY
+        Matrix.scaleM(mvp, 0, sx, sy, 1f)
 
         GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "uMvpMatrix"), 1, false, mvp, 0)
         GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "uTexMatrix"), 1, false, texMatrix, 0)
