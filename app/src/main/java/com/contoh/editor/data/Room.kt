@@ -396,6 +396,19 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE clips ADD COLUMN trackIndex INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN zOrder INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN cropLeft REAL NOT NULL DEFAULT 0.0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN cropTop REAL NOT NULL DEFAULT 0.0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN cropRight REAL NOT NULL DEFAULT 1.0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN cropBottom REAL NOT NULL DEFAULT 1.0")
+        db.execSQL("ALTER TABLE clips ADD COLUMN blendMode TEXT NOT NULL DEFAULT 'normal'")
+        db.execSQL("ALTER TABLE clips ADD COLUMN aspectMode TEXT NOT NULL DEFAULT 'fit'")
+    }
+}
+
 @Database(
     entities = [
         ProjectEntity::class,
@@ -410,19 +423,6 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     version = 6,
     exportSchema = false,
 )
-val MIGRATION_5_6 = object : Migration(5, 6) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE clips ADD COLUMN trackIndex INTEGER NOT NULL DEFAULT 0")
-        db.execSQL("ALTER TABLE clips ADD COLUMN zOrder INTEGER NOT NULL DEFAULT 0")
-        db.execSQL("ALTER TABLE clips ADD COLUMN cropLeft REAL NOT NULL DEFAULT 0.0")
-        db.execSQL("ALTER TABLE clips ADD COLUMN cropTop REAL NOT NULL DEFAULT 0.0")
-        db.execSQL("ALTER TABLE clips ADD COLUMN cropRight REAL NOT NULL DEFAULT 1.0")
-        db.execSQL("ALTER TABLE clips ADD COLUMN cropBottom REAL NOT NULL DEFAULT 1.0")
-        db.execSQL("ALTER TABLE clips ADD COLUMN blendMode TEXT NOT NULL DEFAULT 'normal'")
-        db.execSQL("ALTER TABLE clips ADD COLUMN aspectMode TEXT NOT NULL DEFAULT 'fit'")
-    }
-}
-
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): ProjectDao
 }
