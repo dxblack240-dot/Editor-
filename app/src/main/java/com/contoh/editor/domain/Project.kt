@@ -247,9 +247,11 @@ data class Project(
     val overlayClips: List<Clip> get() = clips.filter { it.trackKind == TrackKind.OVERLAY }
     val totalDurationMs: Long
         get() {
+            // Durasi proyek ditentukan track utama; overlay boleh melewatinya.
             val mainEnd = mainClips.sumOf { it.timelineDurationMs }
-            val overlayEnd = overlayClips.maxOfOrNull { (it.timelineStartMs ?: 0L) + it.timelineDurationMs } ?: 0L
-            return maxOf(mainEnd, overlayEnd)
+            if (mainEnd > 0L) return mainEnd
+            // Tanpa klip utama, pakai ujung overlay agar durasi tidak nol.
+            return overlayClips.maxOfOrNull { (it.timelineStartMs ?: 0L) + it.timelineDurationMs } ?: 0L
         }
 }
 
