@@ -1,0 +1,3946 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CapCut Studio Replica — Free &amp; Pro AI Video Editor</title>
+  <meta name="description" content="Replica lengkap CapCut dengan fitur Free & Pro: multi-track timeline, keyframe, speed curve, efek Jedag-Jedug, filter, transisi, chroma key, voiceover, TTS, auto caption, AI script, AI auto-cut, dan ekspor video langsung." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d12;
+      --bg-panel: #13161e;
+      --bg-raised: #1a1f2b;
+      --bg-hover: #222838;
+      --border: #262d3f;
+      --border-strong: #39435c;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #00d4c8;
+      --accent-hover: #2beae0;
+      --on-accent: #041918;
+      --accent-soft: rgba(0, 212, 200, 0.14);
+      --pro: #f2c94c;
+      --pro-soft: rgba(242, 201, 76, 0.15);
+      --on-pro: #1b1402;
+      --danger: #ff5a65;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --track-video: #1e3a5f;
+      --track-video-border: #3b82f6;
+      --track-overlay: #4a3520;
+      --track-overlay-border: #f59e0b;
+      --track-text: #1c444d;
+      --track-text-border: #00d4c8;
+      --track-audio: #184237;
+      --track-audio-border: #34d399;
+      --radius-xs: 4px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+      --transition-fast: 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2c3448; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f4b66; }
+
+    /* Brand-consistent native range sliders (per modern-web-guidance) */
+    input[type="range"] {
+      --slider-track-size: 4px;
+      --slider-thumb-size: 14px;
+      --slider-track-radius: 999px;
+      --slider-thumb-radius: 50%;
+      --slider-track-color: #2c3448;
+      --slider-fill-color: var(--accent);
+      --slider-thumb-color: #f8fafc;
+      --attr-min: 0;
+      --attr-max: 100;
+      --control-value: 50;
+      --slider-progress: calc((var(--control-value) - var(--attr-min)) / max(0.0001, (var(--attr-max) - var(--attr-min))) * 100%);
+      appearance: none;
+      -webkit-appearance: none;
+      inline-size: 100%;
+      block-size: 26px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: linear-gradient(to right, var(--slider-fill-color) var(--slider-progress), var(--slider-track-color) var(--slider-progress));
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+      border: 2px solid var(--slider-fill-color);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    input[type="range"]::-moz-range-track {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-track-color);
+    }
+    input[type="range"]::-moz-range-progress {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-fill-color);
+    }
+    input[type="range"]::-moz-range-thumb {
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+      border: 2px solid var(--slider-fill-color);
+    }
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    /* Native Dialog Rules */
+    dialog {
+      margin: auto;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--bg-panel);
+      color: var(--text);
+      box-shadow: var(--shadow-lg);
+      width: min(560px, 94vw);
+      max-height: 90vh;
+      overflow: auto;
+    }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgba(5, 7, 12, 0.72);
+      backdrop-filter: blur(5px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .dialog-head h1, .dialog-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .dialog-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .dialog-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: grid;
+      grid-template-rows: 52px minmax(280px, 1fr) 256px;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+    .topbar-left, .topbar-center, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #00d4c8, #008b8b);
+      color: #031514;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .proj-name-input {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-xs);
+      padding: 4px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      width: 170px;
+      transition: border-color var(--transition-fast), background var(--transition-fast);
+    }
+    .proj-name-input:hover { background: var(--bg-raised); }
+    .proj-name-input:focus { background: var(--bg-raised); border-color: var(--accent); outline: none; }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 32px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      transition: background var(--transition-fast), color var(--transition-fast);
+      white-space: nowrap;
+    }
+    .icon-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
+    .icon-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .icon-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 12.5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-raised);
+      color: var(--text);
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: #4d5978; }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--on-accent);
+      border-color: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-pro {
+      background: var(--pro-soft);
+      color: var(--pro);
+      border-color: rgba(242, 201, 76, 0.45);
+    }
+    .btn-pro.unlocked {
+      background: linear-gradient(135deg, #f2c94c, #d4a11e);
+      color: var(--on-pro);
+      border-color: #f2c94c;
+    }
+    .btn-danger {
+      background: rgba(255, 90, 101, 0.14);
+      color: var(--danger);
+      border-color: rgba(255, 90, 101, 0.35);
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(255, 90, 101, 0.25); }
+    .btn-sm { height: 28px; padding: 0 9px; font-size: 12px; }
+    .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    .pro-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--pro-soft);
+      color: var(--pro);
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+    .free-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--success);
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      line-height: 1.4;
+    }
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      line-height: 1.4;
+    }
+
+    .select-compact {
+      height: 30px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-raised);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Middle Studio Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 332px minmax(300px, 1fr) 292px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Left Drawer */
+    .drawer {
+      display: grid;
+      grid-template-columns: 62px 1fr;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      min-height: 0;
+      overflow: hidden;
+    }
+    .drawer-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 4px;
+      background: #0f1219;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+    }
+    .rail-tab {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 9px 4px;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 600;
+      text-align: center;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+    .rail-tab svg { width: 18px; height: 18px; }
+    .rail-tab:hover { background: var(--bg-raised); color: var(--text); }
+    .rail-tab[aria-selected="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .rail-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: 8px auto 8px 0;
+      border-inline-start: 3px solid var(--accent);
+      border-radius: 0 3px 3px 0;
+    }
+
+    .drawer-content {
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+    .panel-section { display: none; flex-direction: column; gap: 12px; }
+    .panel-section.active { display: flex; }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .section-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sub-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 4px 0 2px;
+    }
+
+    /* Asset Grids */
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .asset-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .asset-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      text-align: left;
+      transition: all var(--transition-fast);
+    }
+    .asset-card:hover { border-color: var(--accent); background: var(--bg-hover); }
+    .asset-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .asset-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+    .asset-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .asset-meta { font-size: 10px; color: var(--text-muted); }
+
+    .upload-drop {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 14px 10px;
+      border-radius: var(--radius-md);
+      border: 1.5px dashed var(--border-strong);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text-muted);
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .upload-drop:hover { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+    .upload-drop svg { width: 20px; height: 20px; color: var(--accent); }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      transition: border-color var(--transition-fast);
+    }
+    .list-item:hover { border-color: var(--border-strong); }
+    .list-item-info { min-width: 0; flex: 1; }
+    .list-item-title { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+    .list-item-sub { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Form Controls */
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label, .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .field-val { font-family: var(--font-mono); color: var(--text); font-size: 11px; }
+    .input, .textarea, .select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #0e1118;
+      color: var(--text);
+      font-size: 12px;
+      transition: border-color var(--transition-fast);
+    }
+    .input:focus, .textarea:focus, .select:focus { border-color: var(--accent); outline: none; }
+    .textarea { resize: vertical; min-height: 62px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row > * { flex: 1; }
+    .row-auto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .chip {
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-raised);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      transition: all var(--transition-fast);
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .chip.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .color-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+      transition: transform var(--transition-fast);
+    }
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 4px var(--accent); }
+
+    /* Center Monitor */
+    .monitor {
+      display: flex;
+      flex-direction: column;
+      background: #07090d;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .monitor-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .canvas-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      background: #000;
+    }
+    #previewCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      cursor: grab;
+    }
+    #previewCanvas:active { cursor: grabbing; }
+
+    .monitor-hint {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(11, 13, 18, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+      font-size: 10.5px;
+      pointer-events: none;
+    }
+    .rec-indicator {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(255, 90, 101, 0.22);
+      border: 1px solid var(--danger);
+      color: #ffd1d4;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .rec-indicator.show { display: flex; }
+    .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); animation: blink 1s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      min-height: 46px;
+    }
+    .timecode {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .timecode span { color: var(--text-dim); }
+    .transport-center { display: flex; align-items: center; gap: 4px; }
+    .play-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--text);
+      color: #0b0d12;
+      display: grid;
+      place-items: center;
+      transition: transform var(--transition-fast), background var(--transition-fast);
+    }
+    .play-btn:hover { background: var(--accent); transform: scale(1.05); }
+    .play-btn svg { width: 16px; height: 16px; }
+    .transport-right { display: flex; align-items: center; gap: 6px; }
+
+    /* Right Inspector */
+    .inspector {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      min-height: 0;
+      overflow: hidden;
+    }
+    .inspector-tabs {
+      display: flex;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      background: #0f1219;
+      flex-shrink: 0;
+    }
+    .insp-tab {
+      position: relative;
+      flex: 1 0 auto;
+      padding: 10px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .insp-tab:hover { color: var(--text); }
+    .insp-tab[aria-selected="true"] { color: var(--accent); }
+    .insp-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0 0;
+      border-block-end: 2.5px solid var(--accent);
+    }
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .prop-card {
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 28px 14px;
+      font-size: 12px;
+    }
+
+    /* Speed Curve Canvas */
+    #curveCanvas {
+      width: 100%;
+      height: 110px;
+      border-radius: 6px;
+      background: #0c0f15;
+      border: 1px solid var(--border);
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* Mic Meter */
+    .meter-track {
+      height: 8px;
+      border-radius: 99px;
+      background: #0c0f15;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--success), var(--warning), var(--danger));
+      transition: width 60ms linear;
+    }
+
+    /* Timeline Area */
+    .timeline-area {
+      display: flex;
+      flex-direction: column;
+      background: #0e1017;
+      border-top: 1px solid var(--border);
+      min-height: 0;
+      overflow: hidden;
+    }
+    .timeline-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      min-height: 38px;
+      overflow-x: auto;
+    }
+    .tl-group { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .tl-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+
+    .timeline-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .track-headers {
+      display: flex;
+      flex-direction: column;
+      background: #12151e;
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .ruler-corner {
+      height: 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+    .track-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .track-header-overlay { height: 36px; }
+    .track-header-text { height: 36px; }
+    .track-header-video { height: 54px; }
+    .track-header-audio { height: 42px; }
+
+    .timeline-scroll {
+      position: relative;
+      overflow-x: auto;
+      overflow-y: hidden;
+      background: #0b0d12;
+      user-select: none;
+    }
+    .timeline-inner {
+      position: relative;
+      min-width: 100%;
+      height: 100%;
+    }
+    .ruler {
+      position: relative;
+      height: 24px;
+      background: #12151e;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .ruler-tick {
+      position: absolute;
+      bottom: 0;
+      width: 1px;
+      background: #333c52;
+      pointer-events: none;
+    }
+    .ruler-tick.major { height: 11px; background: #5a6685; }
+    .ruler-tick.minor { height: 5px; }
+    .ruler-label {
+      position: absolute;
+      top: 2px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-dim);
+      transform: translateX(3px);
+      pointer-events: none;
+    }
+    .marker-pin {
+      position: absolute;
+      top: 0;
+      width: 8px;
+      height: 10px;
+      background: var(--pro);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform: translateX(-4px);
+      z-index: 6;
+      cursor: pointer;
+    }
+
+    .track-lane {
+      position: relative;
+      border-bottom: 1px solid rgba(38, 45, 63, 0.7);
+    }
+    .lane-overlay { height: 36px; }
+    .lane-text { height: 36px; }
+    .lane-video { height: 54px; background: rgba(30, 58, 95, 0.14); }
+    .lane-audio { height: 42px; }
+
+    .tl-clip {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: border-color 100ms ease, filter 100ms ease;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #f8fafc;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .tl-clip:hover { filter: brightness(1.12); }
+    .tl-clip.selected { border-color: #ffffff; box-shadow: 0 0 0 1px var(--accent), 0 4px 12px rgba(0, 0, 0, 0.5); z-index: 4; }
+    .tl-clip.video { background: linear-gradient(135deg, #1e3a5f, #182b47); border-color: rgba(59, 130, 246, 0.55); }
+    .tl-clip.overlay { background: linear-gradient(135deg, #5a3c19, #3c2810); border-color: rgba(245, 158, 11, 0.55); }
+    .tl-clip.text { background: linear-gradient(135deg, #154d54, #10353b); border-color: rgba(0, 212, 200, 0.55); }
+    .tl-clip.audio { background: linear-gradient(135deg, #154c3b, #0e3328); border-color: rgba(52, 211, 153, 0.55); }
+    .tl-clip .clip-label { pointer-events: none; overflow: hidden; text-overflow: ellipsis; z-index: 2; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+    .tl-clip .clip-badges { margin-left: auto; display: flex; gap: 3px; z-index: 2; font-size: 9px; opacity: 0.9; }
+    .tl-clip .waveform-bg {
+      position: absolute;
+      inset: 0;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .trim-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 7px;
+      background: rgba(255, 255, 255, 0.25);
+      cursor: ew-resize;
+      opacity: 0;
+      z-index: 5;
+      transition: opacity 100ms ease;
+    }
+    .tl-clip:hover .trim-handle, .tl-clip.selected .trim-handle { opacity: 1; }
+    .trim-handle.left { left: 0; border-radius: 5px 0 0 5px; }
+    .trim-handle.right { right: 0; border-radius: 0 5px 5px 0; }
+    .trans-badge {
+      position: absolute;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translate(-50%, -50%);
+      border-radius: 4px;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 9px;
+      font-weight: 800;
+      z-index: 7;
+      cursor: pointer;
+    }
+    .kf-dot {
+      position: absolute;
+      bottom: 3px;
+      width: 7px;
+      height: 7px;
+      background: var(--pro);
+      transform: translateX(-3.5px) rotate(45deg);
+      pointer-events: none;
+      z-index: 3;
+      box-shadow: 0 0 0 1px #000;
+    }
+
+    .playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ffffff;
+      z-index: 15;
+      pointer-events: none;
+      box-shadow: 0 0 8px rgba(0, 212, 200, 0.55);
+    }
+    .playhead::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -6px;
+      width: 14px;
+      height: 12px;
+      background: #ffffff;
+      clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 9999;
+      pointer-events: none;
+    }
+    .toast {
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      background: #1a2130;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      animation: toastIn 180ms ease;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .ai-box {
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(145deg, rgba(0, 212, 200, 0.08), rgba(26, 31, 43, 0.9));
+      border: 1px solid rgba(0, 212, 200, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ai-output {
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #0c0f16;
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text);
+      white-space: pre-wrap;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .progress-bar {
+      height: 8px;
+      border-radius: 99px;
+      background: #0c0f16;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #34d399);
+      transition: width 120ms linear;
+    }
+
+    /* Responsive fallback */
+    @media (max-width: 1060px) {
+      .workspace { grid-template-columns: 280px minmax(260px, 1fr); }
+      .inspector { display: none; }
+    }
+    @media (max-width: 720px) {
+      .app-shell { grid-template-rows: auto 1fr 220px; }
+      .workspace { grid-template-columns: 1fr; grid-template-rows: 230px 1fr; }
+      .drawer { border-right: none; border-bottom: 1px solid var(--border); }
+      .proj-name-input { width: 105px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand" title="CapCut Studio Replica">
+          <div class="brand-mark">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="6" r="2.5"></circle>
+              <circle cx="6" cy="18" r="2.5"></circle>
+              <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+              <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+              <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <span>CapCut Replica</span>
+        </div>
+        <input id="projectNameInput" class="proj-name-input" type="text" value="Proyek Viral Jedag-Jedug" aria-label="Nama proyek" />
+      </div>
+
+      <div class="topbar-center">
+        <button id="btnUndo" class="icon-btn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+        <button id="btnRedo" class="icon-btn" type="button" title="Redo (Ctrl+Y)" aria-label="Redo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+        </button>
+        <select id="ratioSelect" class="select-compact" aria-label="Rasio aspek">
+          <option value="9:16">9:16 Reels/TikTok</option>
+          <option value="16:9" selected>16:9 YouTube</option>
+          <option value="1:1">1:1 Square</option>
+          <option value="4:5">4:5 Feed IG</option>
+          <option value="21:9">21:9 Cinema</option>
+        </select>
+        <button id="btnTogglePro" class="btn btn-pro unlocked btn-sm" type="button" title="Aktifkan/nonaktifkan akses semua fitur Pro">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
+          <span id="proStatusLabel">PRO Aktif</span>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btnSaveDraft" class="icon-btn" type="button" title="Simpan draft ke browser">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        </button>
+        <button id="btnAiSettings" class="btn btn-sm" type="button" title="Pengaturan AI Gemini API">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"/></svg>
+          AI Engine
+        </button>
+        <button id="btnExportOpen" class="btn btn-primary btn-sm" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Ekspor
+        </button>
+      </div>
+    </header>
+
+    <!-- MIDDLE WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT DRAWER -->
+      <aside class="drawer" aria-label="Pustaka fitur editor">
+        <div class="drawer-rail" role="tablist" aria-label="Kategori alat">
+          <button type="button" class="rail-tab" role="tab" data-panel="media" aria-selected="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            Media
+          </button>
+          <button type="button" class="rail-tab" role="tab" data-panel="audio" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            Audio
+          </button>
+          <button type="button" class="rail-tab" role="tab" data-panel="text" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+            Teks
+          </button>
+          <button type="button" class="rail-tab" role="tab" data-panel="sticker" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            Stiker
+          </button>
+          <button type="button" class="rail-tab" role="tab" data-panel="effects" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            Efek
+          </button>
+          <button type="button" class="rail-tab" role="tab" data-panel="transitions" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="9" height="14" rx="1"/><rect x="13" y="5" width="9" height="14" rx="1"/><path d="M11 12h2"/></svg>
+            Transisi
+          </button>
+          <button type="button" class="rail-tab" role="tab" data-panel="templates" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            Template
+          </button>
+          <button type="button" class="rail-tab" role="tab" data-panel="ai" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
+            AI Pro
+          </button>
+        </div>
+
+        <div class="drawer-content">
+          <!-- MEDIA PANEL -->
+          <section id="panel-media" class="panel-section active" role="tabpanel">
+            <div class="section-head">
+              <h2 class="section-title">Media Proyek</h2>
+              <span class="free-badge">Free</span>
+            </div>
+            <label class="upload-drop" for="mediaFileInput">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <strong>Impor Video, Foto, atau Audio</strong>
+              <span style="font-size:10.5px;">MP4, WebM, JPG, PNG, MP3, WAV</span>
+            </label>
+            <input id="mediaFileInput" type="file" accept="video/*,image/*,audio/*" multiple hidden />
+
+            <div class="sub-label">Adegan Studio Bawaan (Siap Edit)</div>
+            <div id="sceneGallery" class="asset-grid"></div>
+          </section>
+
+          <!-- AUDIO PANEL -->
+          <section id="panel-audio" class="panel-section" role="tabpanel" hidden>
+            <div class="section-head">
+              <h2 class="section-title">Audio, TTS &amp; Rekaman</h2>
+            </div>
+            <div class="sub-label">Musik Latar Synth (Langsung Play)</div>
+            <div id="bgmList" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+            <div class="sub-label">Efek Suara (SFX)</div>
+            <div class="row-auto" id="sfxList"></div>
+
+            <div class="prop-card">
+              <div class="section-head">
+                <span style="font-weight:700;font-size:12px;">Voiceover Mikrofon</span>
+                <span class="free-badge">Live</span>
+              </div>
+              <div class="meter-track"><div id="micMeterFill" class="meter-fill"></div></div>
+              <div class="row">
+                <button id="btnRecordVo" class="btn btn-sm" type="button">Rekam Suara</button>
+                <button id="btnStopVo" class="btn btn-danger btn-sm" type="button" disabled>Berhenti</button>
+              </div>
+            </div>
+
+            <div class="prop-card">
+              <div class="section-head">
+                <span style="font-weight:700;font-size:12px;">Text-to-Speech (TTS AI)</span>
+                <span class="ai-badge">AI</span>
+              </div>
+              <textarea id="ttsInput" class="textarea" placeholder="Ketik teks untuk diubah jadi suara otomatis...">Selamat datang di CapCut Studio Replica dengan fitur AI lengkap!</textarea>
+              <div class="row">
+                <select id="ttsVoiceSelect" class="select" aria-label="Suara TTS"></select>
+                <button id="btnSpeakTts" class="btn btn-primary btn-sm" type="button" style="flex:0 0 auto;">Putar &amp; Tambah</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- TEXT PANEL -->
+          <section id="panel-text" class="panel-section" role="tabpanel" hidden>
+            <div class="section-head">
+              <h2 class="section-title">Teks &amp; Subtitle</h2>
+              <button id="btnAddText" class="btn btn-primary btn-sm" type="button">+ Teks</button>
+            </div>
+
+            <div class="sub-label">Preset Gaya Viral (Free &amp; Pro)</div>
+            <div id="textPresetGrid" class="asset-grid"></div>
+
+            <div class="prop-card">
+              <div class="section-head">
+                <span style="font-weight:700;font-size:12px;">Auto Captions (AI)</span>
+                <span class="pro-badge">PRO</span>
+              </div>
+              <p style="margin:0;font-size:11px;color:var(--text-muted);">Gunakan mikrofon langsung (Web Speech API) atau buat subtitle otomatis selaras dengan beat timeline.</p>
+              <div class="row">
+                <button id="btnLiveCaption" class="btn btn-sm" type="button">Dikte Live</button>
+                <button id="btnAutoCaptionGen" class="btn btn-primary btn-sm" type="button">Auto Generate</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- STICKER & OVERLAY PANEL -->
+          <section id="panel-sticker" class="panel-section" role="tabpanel" hidden>
+            <div class="section-head">
+              <h2 class="section-title">Stiker &amp; PiP Overlay</h2>
+            </div>
+            <button id="btnAddPipScene" class="btn btn-sm" type="button">+ Tambah Track Overlay (PiP)</button>
+            <div class="sub-label">Stiker Vektor Orisinal</div>
+            <div id="stickerGrid" class="asset-grid-3"></div>
+          </section>
+
+          <!-- EFFECTS & FILTER PANEL -->
+          <section id="panel-effects" class="panel-section" role="tabpanel" hidden>
+            <div class="section-head">
+              <h2 class="section-title">Filter &amp; Efek Visual</h2>
+            </div>
+            <div class="sub-label">Filter Warna (Real-time Canvas)</div>
+            <div id="filterGrid" class="asset-grid-3"></div>
+
+            <div class="sub-label">Efek Video &amp; Jedag-Jedug</div>
+            <div id="effectGrid" class="asset-grid"></div>
+          </section>
+
+          <!-- TRANSITIONS & ANIMATIONS PANEL -->
+          <section id="panel-transitions" class="panel-section" role="tabpanel" hidden>
+            <div class="section-head">
+              <h2 class="section-title">Transisi &amp; Animasi Klip</h2>
+            </div>
+            <div class="sub-label">Transisi Keluar Klip</div>
+            <div id="transitionGrid" class="asset-grid-3"></div>
+            <div class="sub-label">Animasi Masuk (In)</div>
+            <div id="animInGrid" class="asset-grid-3"></div>
+            <div class="sub-label">Animasi Keluar (Out)</div>
+            <div id="animOutGrid" class="asset-grid-3"></div>
+          </section>
+
+          <!-- TEMPLATES PANEL -->
+          <section id="panel-templates" class="panel-section" role="tabpanel" hidden>
+            <div class="section-head">
+              <h2 class="section-title">Template Video</h2>
+              <span class="pro-badge">PRO Unlocked</span>
+            </div>
+            <p style="margin:0;font-size:11px;color:var(--text-muted);">Terapkan struktur klip, efek Jedag-Jedug, transisi, musik beat, dan teks dalam 1 klik.</p>
+            <div id="templateList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </section>
+
+          <!-- AI PRO PANEL -->
+          <section id="panel-ai" class="panel-section" role="tabpanel" hidden>
+            <div class="section-head">
+              <h2 class="section-title">AI Studio Copilot</h2>
+              <span id="aiModeBadge" class="ai-badge">Siap Lokal</span>
+            </div>
+
+            <div class="ai-box">
+              <div class="section-head">
+                <strong style="font-size:12px;">AI Script-to-Video &amp; Caption</strong>
+                <span class="ai-badge">AI</span>
+              </div>
+              <textarea id="aiPromptInput" class="textarea" placeholder="Contoh: Video review kopi susu kekinian durasi 15 detik gaya Gen Z viral..."></textarea>
+              <div class="row">
+                <select id="aiToneSelect" class="select" aria-label="Gaya bahasa AI">
+                  <option value="viral">Viral TikTok</option>
+                  <option value="cinematic">Cinematic</option>
+                  <option value="edukasi">Edukasi Ringkas</option>
+                  <option value="jualan">Soft Selling</option>
+                </select>
+                <button id="btnAiGenerate" class="btn btn-primary btn-sm" type="button" style="flex:0 0 auto;">Buat &amp; Terapkan</button>
+              </div>
+              <div id="aiOutputBox" class="ai-output" hidden></div>
+            </div>
+
+            <div class="prop-card">
+              <div class="section-head">
+                <strong style="font-size:12px;">AI Auto Cut (Beat &amp; Jeda)</strong>
+                <span class="pro-badge">PRO</span>
+              </div>
+              <div class="field">
+                <span class="field-label">Sensitivitas Beat <span id="beatSensVal" class="field-val">75%</span></span>
+                <input id="beatSensSlider" type="range" min="20" max="100" value="75" />
+              </div>
+              <div class="row">
+                <button id="btnAiAnalyzeCut" class="btn btn-sm" type="button">Analisis Beat</button>
+                <button id="btnAiApplyCut" class="btn btn-primary btn-sm" type="button" disabled>Terapkan Potong</button>
+              </div>
+              <div id="aiCutInfo" style="font-size:11px;color:var(--text-muted);">Belum dianalisis.</div>
+            </div>
+
+            <div class="prop-card">
+              <div class="section-head">
+                <strong style="font-size:12px;">AI Cutout / Chroma Key</strong>
+                <span class="pro-badge">PRO</span>
+              </div>
+              <div class="row">
+                <button id="btnAiChroma" class="btn btn-sm" type="button">Hapus Green Screen</button>
+                <button id="btnAiPortraitCutout" class="btn btn-sm" type="button">Portrait Cutout</button>
+              </div>
+            </div>
+
+            <div class="prop-card">
+              <div class="section-head">
+                <strong style="font-size:12px;">AI Object Tracking &amp; Stabilize</strong>
+                <span class="pro-badge">PRO</span>
+              </div>
+              <div class="row">
+                <button id="btnAiTrackObj" class="btn btn-sm" type="button">Auto Track</button>
+                <button id="btnAiStabilize" class="btn btn-sm" type="button">Stabilisasi</button>
+              </div>
+            </div>
+
+            <div class="prop-card">
+              <div class="section-head">
+                <strong style="font-size:12px;">AI Enhance Caption</strong>
+                <span class="ai-badge">AI</span>
+              </div>
+              <div class="row">
+                <button id="btnAiRewriteViral" class="btn btn-sm" type="button">Hook Viral</button>
+                <button id="btnAiTranslate" class="btn btn-sm" type="button">ID ↔ EN</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- CENTER MONITOR -->
+      <section class="monitor" aria-label="Monitor pratinjau video">
+        <div class="monitor-stage" id="monitorStage">
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="previewCanvas" width="960" height="540"></canvas>
+            <div class="monitor-hint" id="monitorHint">Seret teks/stiker langsung di canvas</div>
+            <div class="rec-indicator" id="recIndicator"><span class="rec-dot"></span>REC</div>
+          </div>
+        </div>
+
+        <div class="transport">
+          <div class="timecode" id="timecodeDisplay">00:00.00 <span>/ 00:00.00</span></div>
+          <div class="transport-center">
+            <button id="btnSkipStart" class="icon-btn" type="button" title="Ke awal (Home)" aria-label="Ke awal">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button id="btnStepBack" class="icon-btn" type="button" title="Mundur 1 frame" aria-label="Mundur">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button id="btnPlayPause" class="play-btn" type="button" title="Putar / Jeda (Space)" aria-label="Putar atau jeda">
+              <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button id="btnStepFwd" class="icon-btn" type="button" title="Maju 1 frame" aria-label="Maju">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button id="btnSkipEnd" class="icon-btn" type="button" title="Ke akhir" aria-label="Ke akhir">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 18h2V6h-2zM6 18l8.5-6L6 6z"/></svg>
+            </button>
+          </div>
+          <div class="transport-right">
+            <button id="btnLoop" class="icon-btn active" type="button" title="Ulangi (Loop)" aria-label="Loop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            </button>
+            <button id="btnSafeZone" class="icon-btn" type="button" title="Panduan Safe Zone TikTok/Reels" aria-label="Safe Zone">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" stroke-dasharray="2 2"/></svg>
+            </button>
+            <button id="btnMute" class="icon-btn" type="button" title="Bisukan audio" aria-label="Bisukan">
+              <svg id="muteIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT INSPECTOR -->
+      <aside class="inspector" aria-label="Panel properti">
+        <div class="inspector-tabs" role="tablist" aria-label="Tab properti">
+          <button type="button" class="insp-tab" role="tab" data-insp="basic" aria-selected="true">Dasar</button>
+          <button type="button" class="insp-tab" role="tab" data-insp="color" aria-selected="false">Warna</button>
+          <button type="button" class="insp-tab" role="tab" data-insp="speed" aria-selected="false">Speed</button>
+          <button type="button" class="insp-tab" role="tab" data-insp="keyframe" aria-selected="false">Keyframe</button>
+          <button type="button" class="insp-tab" role="tab" data-insp="pro" aria-selected="false">Pro</button>
+        </div>
+        <div class="inspector-body" id="inspectorBody"></div>
+      </aside>
+    </main>
+
+    <!-- MULTI-TRACK TIMELINE -->
+    <section class="timeline-area" aria-label="Timeline multi-track">
+      <div class="timeline-toolbar">
+        <div class="tl-group">
+          <button id="btnSplit" class="btn btn-sm" type="button" title="Belah klip di playhead (S)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="3" x2="12" y2="21"/><path d="M8 7L4 12l4 5"/><path d="M16 7l4 5-4 5"/></svg>
+            Belah
+          </button>
+          <button id="btnDuplicate" class="icon-btn" type="button" title="Duplikat (Ctrl+D)" aria-label="Duplikat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button id="btnDelete" class="icon-btn" type="button" title="Hapus item terpilih (Delete)" aria-label="Hapus">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          </button>
+          <div class="tl-sep"></div>
+          <button id="btnFreeze" class="btn btn-sm" type="button" title="Bekukan frame saat ini (3 dtk)">Freeze</button>
+          <button id="btnMoveLeft" class="icon-btn" type="button" title="Geser klip ke kiri" aria-label="Geser kiri">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button id="btnMoveRight" class="icon-btn" type="button" title="Geser klip ke kanan" aria-label="Geser kanan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <div class="tl-sep"></div>
+          <button id="btnAddMarker" class="btn btn-sm" type="button" title="Tambah marker beat di playhead">Marker</button>
+          <button id="btnQuickAutoCut" class="btn btn-sm" type="button" title="Buka AI Auto Cut">
+            <span class="ai-badge">AI</span> Auto Cut
+          </button>
+        </div>
+
+        <div class="tl-group">
+          <button id="btnZoomOut" class="icon-btn" type="button" aria-label="Perkecil timeline">-</button>
+          <input id="zoomSlider" type="range" min="30" max="200" value="80" style="width:96px;" aria-label="Zoom timeline" />
+          <button id="btnZoomIn" class="icon-btn" type="button" aria-label="Perbesar timeline">+</button>
+        </div>
+      </div>
+
+      <div class="timeline-body">
+        <div class="track-headers">
+          <div class="ruler-corner">TRACKS</div>
+          <div class="track-header track-header-overlay">
+            <span>Overlay</span>
+            <span class="pro-badge">PiP</span>
+          </div>
+          <div class="track-header track-header-text">
+            <span>Teks</span>
+          </div>
+          <div class="track-header track-header-video">
+            <span>Video</span>
+          </div>
+          <div class="track-header track-header-audio">
+            <span>Audio</span>
+          </div>
+        </div>
+
+        <div class="timeline-scroll" id="timelineScroll">
+          <div class="timeline-inner" id="timelineInner">
+            <div class="ruler" id="timelineRuler"></div>
+            <div class="track-lane lane-overlay" id="laneOverlay"></div>
+            <div class="track-lane lane-text" id="laneText"></div>
+            <div class="track-lane lane-video" id="laneVideo"></div>
+            <div class="track-lane lane-audio" id="laneAudio"></div>
+            <div class="playhead" id="playhead"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- EXPORT DIALOG -->
+  <dialog id="exportDialog" closedby="any" aria-labelledby="exportTitle">
+    <div class="dialog-head">
+      <h1 id="exportTitle">Ekspor Video Studio</h1>
+      <button class="icon-btn" type="button" id="btnExportClose" aria-label="Tutup">✕</button>
+    </div>
+    <div class="dialog-body">
+      <div class="row">
+        <div class="field">
+          <label for="exportRes">Resolusi</label>
+          <select id="exportRes" class="select">
+            <option value="480">480p SD (Cepat)</option>
+            <option value="720" selected>720p HD</option>
+            <option value="1080">1080p Full HD</option>
+            <option value="2160">4K Ultra HD (PRO)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="exportFps">Frame Rate</label>
+          <select id="exportFps" class="select">
+            <option value="24">24 fps (Film)</option>
+            <option value="30" selected>30 fps (Standar)</option>
+            <option value="60">60 fps (Mulus PRO)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;">
+          <input type="checkbox" id="exportWatermark" />
+          Sertakan Watermark (Mode Free)
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;">
+          <input type="checkbox" id="exportHdr" checked />
+          HDR Tone Boost <span class="pro-badge">PRO</span>
+        </label>
+      </div>
+      <div id="exportProgressWrap" style="display:none;flex-direction:column;gap:6px;">
+        <div class="field-label">
+          <span id="exportStatusText">Merender frame real-time...</span>
+          <span id="exportPercentText" class="field-val">0%</span>
+        </div>
+        <div class="progress-bar"><div id="exportProgressFill" class="progress-fill"></div></div>
+      </div>
+      <p style="margin:0;font-size:11px;color:var(--text-muted);">
+        Video direkam langsung dari canvas compositor menggunakan <code>MediaRecorder</code> (WebM VP9/VP8) dan langsung terunduh ke perangkatmu.
+      </p>
+    </div>
+    <div class="dialog-foot">
+      <button id="btnExportSrt" class="btn" type="button">Unduh SRT Subtitle</button>
+      <button id="btnStartExport" class="btn btn-primary" type="button">Mulai Ekspor Video</button>
+    </div>
+  </dialog>
+
+  <!-- AI SETTINGS DIALOG -->
+  <dialog id="aiSettingsDialog" closedby="any" aria-labelledby="aiSettingsTitle">
+    <div class="dialog-head">
+      <h1 id="aiSettingsTitle">Pengaturan AI Engine (Gemini API)</h1>
+      <button class="icon-btn" type="button" id="btnAiSettingsClose" aria-label="Tutup">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p style="margin:0;font-size:12px;color:var(--text-muted);">
+        Semua fitur AI (Script, Caption, Auto Cut, Cutout, Object Tracking, TTS) <strong>sudah langsung berfungsi secara lokal</strong> tanpa API key.
+        Opsional: masukkan <strong>Gemini API Key</strong> agar AI Script &amp; Caption menggunakan model live Gemini langsung dari browser. Key hanya disimpan di <code>localStorage</code> lokalmu.
+      </p>
+      <div class="field">
+        <label for="geminiKeyInput">Gemini API Key (Opsional)</label>
+        <input id="geminiKeyInput" class="input" type="password" placeholder="AIza..." autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="geminiModelSelect">Model Gemini</label>
+        <select id="geminiModelSelect" class="select">
+          <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Cepat)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (Kreatif)</option>
+        </select>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button id="btnClearGeminiKey" class="btn btn-danger" type="button">Hapus Key</button>
+      <button id="btnSaveGeminiKey" class="btn btn-primary" type="button">Simpan</button>
+    </div>
+  </dialog>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+
+    /* =====================================================================
+       CATALOGS (Free & Pro, Orisinal)
+    ===================================================================== */
+    const SCENES = [
+      { id: 'cyber_city', name: 'Cyber Skyline', c1: '#0b192c', c2: '#00a89d', accent: '#00f2ea', dur: 4000, pro: false },
+      { id: 'sunset_drive', name: 'Sunset Horizon', c1: '#2b1236', c2: '#f97316', accent: '#facc15', dur: 4000, pro: false },
+      { id: 'ocean_wave', name: 'Midnight Ocean', c1: '#061a26', c2: '#0284c7', accent: '#38bdf8', dur: 4000, pro: false },
+      { id: 'studio_portrait', name: 'Editorial Studio', c1: '#161b26', c2: '#334155', accent: '#f472b6', dur: 4000, pro: true },
+      { id: 'green_screen', name: 'Green Screen FX', c1: '#00d948', c2: '#00b83d', accent: '#ffffff', dur: 4000, pro: true },
+      { id: 'neon_pulse', name: 'Beat Tunnel', c1: '#090d16', c2: '#0e7490', accent: '#22d3ee', dur: 3500, pro: true },
+    ];
+
+    const BGM_TRACKS = [
+      { key: 'jj_128', name: 'Jedag-Jedug Bass 128', bpm: 128, dur: 12000, pro: true },
+      { key: 'lofi_chill', name: 'Lo-Fi Midnight Chill', bpm: 84, dur: 12000, pro: false },
+      { key: 'cinematic_pulse', name: 'Cinematic Trailer Pulse', bpm: 100, dur: 12000, pro: true },
+      { key: 'pop_beat', name: 'Viral Reels Pop Beat', bpm: 118, dur: 12000, pro: false },
+    ];
+
+    const SFX_LIST = [
+      { key: 'sfx_whoosh', name: 'Whoosh', dur: 900 },
+      { key: 'sfx_boom', name: 'Bass Boom', dur: 1100 },
+      { key: 'sfx_pop', name: 'Pop', dur: 350 },
+      { key: 'sfx_ding', name: 'Ding', dur: 700 },
+    ];
+
+    const FILTERS = [
+      { key: 'none', name: 'Asli', css: 'none', pro: false },
+      { key: 'cinematic', name: 'Cinema', css: 'contrast(1.16) saturate(0.88) brightness(0.96)', pro: false },
+      { key: 'teal_orange', name: 'Teal & Org', css: 'contrast(1.22) saturate(1.25) hue-rotate(-8deg)', pro: true },
+      { key: 'vintage', name: 'Vintage', css: 'sepia(0.45) contrast(1.08) brightness(0.98)', pro: false },
+      { key: 'noir', name: 'Noir B&W', css: 'grayscale(1) contrast(1.38) brightness(0.94)', pro: false },
+      { key: 'cyber', name: 'Cyberpunk', css: 'contrast(1.25) saturate(1.55) hue-rotate(14deg)', pro: true },
+      { key: 'golden', name: 'Golden', css: 'sepia(0.28) saturate(1.4) brightness(1.06)', pro: false },
+      { key: 'arctic', name: 'Arctic', css: 'hue-rotate(175deg) saturate(0.75) brightness(1.08)', pro: true },
+      { key: 'vhs', name: 'VHS Retro', css: 'contrast(1.12) saturate(0.78) sepia(0.18)', pro: true },
+      { key: 'moody', name: 'Moody', css: 'brightness(0.84) contrast(1.28) saturate(0.72)', pro: false },
+      { key: 'vivid', name: 'HDR Vivid', css: 'contrast(1.18) saturate(1.45) brightness(1.04)', pro: true },
+      { key: 'pastel', name: 'Pastel', css: 'brightness(1.12) saturate(0.82) contrast(0.92)', pro: false },
+    ];
+
+    const VIDEO_EFFECTS = [
+      { key: 'none', name: 'Tanpa Efek', pro: false },
+      { key: 'jj_bass_zoom', name: 'JJ Bass Zoom', pro: true },
+      { key: 'jj_shake', name: 'JJ Shake Beat', pro: true },
+      { key: 'glitch_rgb', name: 'Glitch RGB', pro: true },
+      { key: 'flash_strobe', name: 'Flash Strobe', pro: false },
+      { key: 'film_grain', name: 'Film Grain', pro: false },
+      { key: 'vignette_pro', name: 'Vignette Deep', pro: false },
+      { key: 'zoom_pulse', name: 'Zoom Pulse', pro: false },
+      { key: 'chromatic', name: 'Chromatic Split', pro: true },
+      { key: 'dream_blur', name: 'Dream Glow', pro: true },
+    ];
+
+    const TRANSITIONS = [
+      { key: 'none', name: 'Cut', pro: false },
+      { key: 'dissolve', name: 'Dissolve', pro: false },
+      { key: 'flash', name: 'Flash', pro: false },
+      { key: 'dip_black', name: 'Dip Black', pro: false },
+      { key: 'slide_left', name: 'Slide L', pro: true },
+      { key: 'zoom_out', name: 'Zoom Cut', pro: true },
+    ];
+
+    const ANIMATIONS = [
+      { key: 'none', name: 'Tidak' },
+      { key: 'fade', name: 'Fade' },
+      { key: 'zoom', name: 'Zoom' },
+      { key: 'slide_up', name: 'Slide Up' },
+      { key: 'slide_left', name: 'Slide L' },
+      { key: 'bounce', name: 'Bounce' },
+    ];
+
+    const TEXT_PRESETS = [
+      { key: 'hormozi', name: 'Viral Bold', font: 'Inter', size: 46, color: '#facc15', bgColor: 'rgba(0,0,0,0.6)', strokeColor: '#000000', bold: true, pro: true },
+      { key: 'minimal', name: 'Clean Minimal', font: 'Inter', size: 32, color: '#ffffff', bgColor: 'transparent', strokeColor: 'rgba(0,0,0,0.75)', bold: false, pro: false },
+      { key: 'neon', name: 'Neon Cyan', font: 'Inter', size: 40, color: '#00f2ea', bgColor: 'rgba(5,16,24,0.65)', strokeColor: '#005e5a', bold: true, pro: true },
+      { key: 'editorial', name: 'Serif Cinema', font: 'Playfair Display', size: 38, color: '#f8fafc', bgColor: 'transparent', strokeColor: '#000000', bold: true, pro: true },
+      { key: 'news', name: 'Subtitle Box', font: 'Inter', size: 28, color: '#0b0d12', bgColor: '#f8fafc', strokeColor: 'transparent', bold: true, pro: false },
+      { key: 'mono', name: 'Tech Mono', font: 'JetBrains Mono', size: 26, color: '#34d399', bgColor: 'rgba(0,0,0,0.72)', strokeColor: 'transparent', bold: false, pro: false },
+    ];
+
+    const STICKERS = [
+      { key: 'sub', name: 'SUBSCRIBE', bg: '#ef4444', fg: '#ffffff' },
+      { key: 'viral', name: 'VIRAL', bg: '#facc15', fg: '#111827' },
+      { key: 'pro', name: 'PRO', bg: '#f2c94c', fg: '#1b1402' },
+      { key: 'live', name: '● LIVE', bg: '#dc2626', fg: '#ffffff' },
+      { key: 'new', name: 'NEW!', bg: '#00d4c8', fg: '#041918' },
+      { key: 'top', name: 'TOP #1', bg: '#3b82f6', fg: '#ffffff' },
+      { key: 'star', name: '★ 5.0', bg: '#f59e0b', fg: '#111827' },
+      { key: 'love', name: '♥ LIKE', bg: '#ec4899', fg: '#ffffff' },
+      { key: 'arrow', name: 'LOOK ↗', bg: '#1e293b', fg: '#00f2ea' },
+    ];
+
+    const SPEED_CURVES = {
+      flat: [{ t: 0, v: 1 }, { t: 0.5, v: 1 }, { t: 1, v: 1 }],
+      montage: [{ t: 0, v: 2.2 }, { t: 0.25, v: 0.5 }, { t: 0.5, v: 2.5 }, { t: 0.75, v: 0.45 }, { t: 1, v: 2.0 }],
+      hero: [{ t: 0, v: 2.0 }, { t: 0.4, v: 0.35 }, { t: 0.7, v: 0.35 }, { t: 1, v: 2.2 }],
+      bullet: [{ t: 0, v: 1.5 }, { t: 0.35, v: 2.5 }, { t: 0.5, v: 0.3 }, { t: 0.65, v: 2.5 }, { t: 1, v: 1.2 }],
+      flash_in: [{ t: 0, v: 3.2 }, { t: 0.3, v: 1.0 }, { t: 1, v: 1.0 }],
+    };
+
+    const TEMPLATES = [
+      {
+        id: 'tpl_jj_128', name: 'Jedag-Jedug Bass 128', tag: 'PRO', desc: '4 klip cepat + efek JJ Bass Zoom + transisi Flash + audio beat 128 BPM.',
+        apply: () => applyTemplateJedagJedug(),
+      },
+      {
+        id: 'tpl_viral_reels', name: 'Reels Viral Hook', tag: 'AI', desc: 'Format 9:16 + filter Teal & Orange + subtitle Viral Bold otomatis.',
+        apply: () => applyTemplateReels(),
+      },
+      {
+        id: 'tpl_cinema', name: 'Cinematic Travel Vlog', tag: 'FREE', desc: 'Format 21:9 + filter Cinema + Dissolve lembut + musik pulse.',
+        apply: () => applyTemplateCinema(),
+      },
+      {
+        id: 'tpl_chroma', name: 'Green Screen FX Lab', tag: 'PRO', desc: 'Demo Chroma Key otomatis + background Cyber Skyline.',
+        apply: () => applyTemplateChroma(),
+      },
+    ];
+
+    /* =====================================================================
+       STATE & MEDIA REGISTRY
+    ===================================================================== */
+    let uidCounter = 1;
+    const uid = (p = 'id') => `${p}_${uidCounter++}_${Math.floor(Math.random() * 999)}`;
+    const mediaRegistry = new Map(); // id -> { el, audioBuffer, url }
+
+    function defaultTransform() {
+      return { x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1, flipH: false, flipV: false };
+    }
+    function defaultAdjust() {
+      return { brightness: 0, contrast: 0, saturation: 0, exposure: 0, temperature: 0, blur: 0, vignette: 18 };
+    }
+    function makeClip(overrides = {}) {
+      return {
+        id: uid('clip'),
+        name: 'Klip Baru',
+        kind: 'scene',
+        sceneId: 'cyber_city',
+        startMs: 0,
+        durationMs: 4000,
+        trimStartMs: 0,
+        sourceDurationMs: 4000,
+        speed: 1,
+        curvePreset: 'flat',
+        reverse: false,
+        volume: 1,
+        fadeInMs: 0,
+        fadeOutMs: 0,
+        filter: 'none',
+        effect: 'none',
+        effectIntensity: 0.85,
+        transitionOut: 'dissolve',
+        transitionDurMs: 450,
+        animIn: 'fade',
+        animOut: 'none',
+        animDurMs: 400,
+        transform: defaultTransform(),
+        adjust: defaultAdjust(),
+        keyframes: [],
+        chromaKey: { enabled: false, color: '#00d948', tolerance: 0.36 },
+        stabilize: false,
+        cutoutMode: 'none',
+        ...overrides,
+      };
+    }
+
+    function createInitialState() {
+      const c1 = makeClip({ name: 'Cyber Skyline', sceneId: 'cyber_city', startMs: 0, durationMs: 3600, filter: 'teal_orange', effect: 'jj_bass_zoom', transitionOut: 'flash' });
+      const c2 = makeClip({ name: 'Sunset Horizon', sceneId: 'sunset_drive', startMs: 3600, durationMs: 3600, filter: 'golden', effect: 'zoom_pulse', transitionOut: 'dissolve' });
+      const c3 = makeClip({ name: 'Midnight Ocean', sceneId: 'ocean_wave', startMs: 7200, durationMs: 3600, filter: 'cinematic', effect: 'film_grain', transitionOut: 'none' });
+      return {
+        projectName: 'Proyek Viral Jedag-Jedug',
+        aspectRatio: '16:9',
+        proUnlocked: true,
+        showSafeZone: false,
+        zoomPxPerSec: 80,
+        playheadMs: 0,
+        playing: false,
+        loop: true,
+        muted: false,
+        clips: [c1, c2, c3],
+        overlays: [
+          {
+            id: uid('ov'), kind: 'sticker', label: 'PRO', svgKey: 'pro',
+            startMs: 300, durationMs: 3200, transform: { ...defaultTransform(), x: 0.86, y: 0.16, scale: 0.9 },
+          },
+        ],
+        texts: [
+          {
+            id: uid('txt'), content: 'CapCut Studio Replica', startMs: 250, durationMs: 3200,
+            stylePreset: 'hormozi', font: 'Inter', size: 46, color: '#facc15',
+            bgColor: 'rgba(0,0,0,0.58)', strokeColor: '#000000', bold: true,
+            x: 0.5, y: 0.78, rotation: 0, opacity: 1, animIn: 'slide_up', isCaption: false,
+          },
+          {
+            id: uid('txt'), content: 'Semua Fitur Free & Pro + AI Aktif', startMs: 3800, durationMs: 3200,
+            stylePreset: 'neon', font: 'Inter', size: 36, color: '#00f2ea',
+            bgColor: 'rgba(5,16,24,0.65)', strokeColor: '#005e5a', bold: true,
+            x: 0.5, y: 0.8, rotation: 0, opacity: 1, animIn: 'fade', isCaption: true,
+          },
+        ],
+        audios: [
+          {
+            id: uid('aud'), name: 'Jedag-Jedug Bass 128', kind: 'bgm', presetKey: 'jj_128',
+            bpm: 128, startMs: 0, durationMs: 10800, volume: 0.8, fadeInMs: 200, fadeOutMs: 600, noiseReduce: false,
+          },
+        ],
+        markers: [
+          { id: uid('mk'), timeMs: 1875, label: 'Beat' },
+          { id: uid('mk'), timeMs: 3600, label: 'Drop' },
+          { id: uid('mk'), timeMs: 7200, label: 'Outro' },
+        ],
+        selected: { type: 'video', id: c1.id },
+        inspectorTab: 'basic',
+      };
+    }
+
+    let state = createInitialState();
+    let undoStack = [];
+    let redoStack = [];
+    let proposedCuts = [];
+
+    function getTotalDurationMs() {
+      let max = 4000;
+      for (const c of state.clips) max = Math.max(max, c.startMs + c.durationMs);
+      for (const t of state.texts) max = Math.max(max, t.startMs + t.durationMs);
+      for (const o of state.overlays) max = Math.max(max, o.startMs + o.durationMs);
+      for (const a of state.audios) max = Math.max(max, a.startMs + a.durationMs);
+      return max;
+    }
+
+    function repackMainClips() {
+      let cursor = 0;
+      for (const c of state.clips) {
+        c.startMs = cursor;
+        cursor += Math.max(300, c.durationMs);
+      }
+    }
+
+    function snapshot() {
+      return JSON.stringify({
+        projectName: state.projectName,
+        aspectRatio: state.aspectRatio,
+        clips: state.clips,
+        overlays: state.overlays,
+        texts: state.texts,
+        audios: state.audios,
+        markers: state.markers,
+        selected: state.selected,
+      });
+    }
+    function pushUndo() {
+      undoStack.push(snapshot());
+      if (undoStack.length > 40) undoStack.shift();
+      redoStack = [];
+      updateUndoButtons();
+    }
+    function applySnapshot(json) {
+      const s = JSON.parse(json);
+      state.projectName = s.projectName;
+      state.aspectRatio = s.aspectRatio;
+      state.clips = s.clips;
+      state.overlays = s.overlays;
+      state.texts = s.texts;
+      state.audios = s.audios;
+      state.markers = s.markers;
+      state.selected = s.selected;
+      document.getElementById('projectNameInput').value = state.projectName;
+      document.getElementById('ratioSelect').value = state.aspectRatio;
+      resizeCanvasForRatio();
+      renderTimeline();
+      renderInspector();
+      renderFrame();
+      updateUndoButtons();
+    }
+    function updateUndoButtons() {
+      document.getElementById('btnUndo').disabled = undoStack.length === 0;
+      document.getElementById('btnRedo').disabled = redoStack.length === 0;
+    }
+
+    /* =====================================================================
+       TOAST & HELPERS
+    ===================================================================== */
+    function toast(msg) {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 200ms'; setTimeout(() => el.remove(), 220); }, 2800);
+    }
+
+    function fmtTime(ms) {
+      const s = Math.max(0, ms) / 1000;
+      const m = Math.floor(s / 60);
+      const sec = Math.floor(s % 60);
+      const cent = Math.floor((s % 1) * 100);
+      return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(cent).padStart(2, '0')}`;
+    }
+
+    function fmtSrtTime(ms) {
+      const h = Math.floor(ms / 3600000);
+      const m = Math.floor((ms % 3600000) / 60000);
+      const s = Math.floor((ms % 60000) / 1000);
+      const r = Math.floor(ms % 1000);
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(r).padStart(3, '0')}`;
+    }
+
+    function syncRangeVisual(el) {
+      el.style.setProperty('--attr-min', el.min || 0);
+      el.style.setProperty('--attr-max', el.max || 100);
+      el.style.setProperty('--control-value', el.value);
+    }
+
+    /* =====================================================================
+       WEB AUDIO SYNTHESIZER (Real Playable BGM & SFX)
+    ===================================================================== */
+    let audioCtx = null;
+    let masterGain = null;
+    let lastBeatIndex = -1;
+    let activeAudioDest = null; // for MediaRecorder export
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = state.muted ? 0 : 0.7;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSynthHit(type, time = 0, vol = 0.5) {
+      if (state.muted) return;
+      const ctx = ensureAudioCtx();
+      const t = time || ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      gain.connect(masterGain);
+
+      if (type === 'kick') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(145, t);
+        osc.frequency.exponentialRampToValueAtTime(36, t + 0.14);
+        gain.gain.setValueAtTime(vol * 0.75, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        osc.connect(gain);
+        osc.start(t);
+        osc.stop(t + 0.24);
+      } else if (type === 'clap' || type === 'hat') {
+        const osc2 = ctx.createOscillator();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(type === 'clap' ? 480 : 1200, t);
+        gain.gain.setValueAtTime(vol * (type === 'clap' ? 0.2 : 0.08), t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + (type === 'clap' ? 0.09 : 0.04));
+        osc2.connect(gain);
+        osc2.start(t);
+        osc2.stop(t + 0.1);
+      } else if (type === 'chord') {
+        osc.type = 'sine';
+        const notes = [261.6, 329.6, 392.0, 493.8];
+        osc.frequency.setValueAtTime(notes[Math.floor(Math.random() * notes.length)], t);
+        gain.gain.setValueAtTime(vol * 0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        osc.connect(gain);
+        osc.start(t);
+        osc.stop(t + 0.48);
+      } else if (type === 'sfx_whoosh') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, t);
+        osc.frequency.exponentialRampToValueAtTime(640, t + 0.25);
+        osc.frequency.exponentialRampToValueAtTime(120, t + 0.48);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.18, t + 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+        osc.connect(gain);
+        osc.start(t);
+        osc.stop(t + 0.52);
+      } else if (type === 'sfx_boom') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(120, t);
+        osc.frequency.exponentialRampToValueAtTime(28, t + 0.55);
+        gain.gain.setValueAtTime(0.7, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+        osc.connect(gain);
+        osc.start(t);
+        osc.stop(t + 0.7);
+      } else if (type === 'sfx_pop') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, t);
+        osc.frequency.exponentialRampToValueAtTime(160, t + 0.08);
+        gain.gain.setValueAtTime(0.35, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        osc.connect(gain);
+        osc.start(t);
+        osc.stop(t + 0.12);
+      } else if (type === 'sfx_ding') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(880, t);
+        osc.frequency.setValueAtTime(1320, t + 0.08);
+        gain.gain.setValueAtTime(0.25, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+        osc.connect(gain);
+        osc.start(t);
+        osc.stop(t + 0.45);
+      }
+    }
+
+    function tickAudioPlayback(prevMs, currMs) {
+      if (state.muted || !state.playing) return;
+      for (const a of state.audios) {
+        if (currMs < a.startMs || currMs > a.startMs + a.durationMs) continue;
+        if (a.kind === 'bgm') {
+          const bpm = a.bpm || 128;
+          const beatMs = 60000 / bpm;
+          const localMs = currMs - a.startMs;
+          const idx = Math.floor(localMs / beatMs);
+          if (idx !== lastBeatIndex && prevMs <= currMs) {
+            lastBeatIndex = idx;
+            const vol = Math.min(1, a.volume);
+            if (a.presetKey === 'jj_128') {
+              playSynthHit('kick', 0, vol);
+              if (idx % 2 === 1) playSynthHit('clap', 0, vol);
+            } else if (a.presetKey === 'lofi_chill') {
+              if (idx % 2 === 0) playSynthHit('kick', 0, vol * 0.65);
+              if (idx % 2 === 0) playSynthHit('chord', 0, vol);
+            } else if (a.presetKey === 'cinematic_pulse') {
+              if (idx % 2 === 0) playSynthHit('kick', 0, vol * 0.85);
+            } else {
+              playSynthHit(idx % 2 === 0 ? 'kick' : 'clap', 0, vol * 0.7);
+              playSynthHit('hat', 0, vol * 0.5);
+            }
+          }
+        } else if (a.kind === 'sfx' && prevMs < a.startMs && currMs >= a.startMs) {
+          playSynthHit(a.presetKey, 0, a.volume);
+        }
+      }
+    }
+
+    /* =====================================================================
+       KEYFRAME & MOTION EVALUATION
+    ===================================================================== */
+    function evalKeyframes(clip, prop, fallback, localMs) {
+      const list = (clip.keyframes || []).filter(k => k.prop === prop).sort((a, b) => a.timeMs - b.timeMs);
+      if (list.length === 0) return fallback;
+      if (localMs <= list[0].timeMs) return list[0].value;
+      if (localMs >= list[list.length - 1].timeMs) return list[list.length - 1].value;
+      for (let i = 0; i < list.length - 1; i++) {
+        const a = list[i], b = list[i + 1];
+        if (localMs >= a.timeMs && localMs <= b.timeMs) {
+          let u = (localMs - a.timeMs) / Math.max(1, b.timeMs - a.timeMs);
+          if (b.easing === 'ease') u = u * u * (3 - 2 * u);
+          return a.value + (b.value - a.value) * u;
+        }
+      }
+      return fallback;
+    }
+
+    function evalSpeedMultiplier(clip, localMs) {
+      const pts = SPEED_CURVES[clip.curvePreset] || SPEED_CURVES.flat;
+      if (clip.curvePreset === 'flat' || !pts) return clip.speed || 1;
+      const p = Math.max(0, Math.min(1, localMs / Math.max(1, clip.durationMs)));
+      for (let i = 0; i < pts.length - 1; i++) {
+        if (p >= pts[i].t && p <= pts[i + 1].t) {
+          const u = (p - pts[i].t) / Math.max(0.001, pts[i + 1].t - pts[i].t);
+          return (pts[i].v + (pts[i + 1].v - pts[i].v) * u) * (clip.speed || 1);
+        }
+      }
+      return clip.speed || 1;
+    }
+
+    /* =====================================================================
+       CANVAS COMPOSITOR (60fps Real-Time Render)
+    ===================================================================== */
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const chromaCanvas = document.createElement('canvas');
+    const chromaCtx = chromaCanvas.getContext('2d', { willReadFrequently: true });
+
+    function resizeCanvasForRatio() {
+      const [rw, rh] = state.aspectRatio.split(':').map(Number);
+      const base = 720;
+      let w, h;
+      if (rw >= rh) { w = Math.round(base * (rw / rh)); h = base; }
+      else { w = base; h = Math.round(base * (rh / rw)); }
+      canvas.width = w;
+      canvas.height = h;
+      chromaCanvas.width = Math.min(480, w);
+      chromaCanvas.height = Math.round(chromaCanvas.width * (h / w));
+      fitCanvasDisplay();
+    }
+
+    function fitCanvasDisplay() {
+      const stage = document.getElementById('monitorStage');
+      const sw = stage.clientWidth - 28;
+      const sh = stage.clientHeight - 28;
+      if (sw <= 0 || sh <= 0) return;
+      const scale = Math.min(sw / canvas.width, sh / canvas.height, 1.5);
+      canvas.style.width = `${Math.floor(canvas.width * scale)}px`;
+      canvas.style.height = `${Math.floor(canvas.height * scale)}px`;
+    }
+    window.addEventListener('resize', fitCanvasDisplay);
+
+    function drawProceduralScene(targetCtx, w, h, sceneId, timeSec, accentOnly = false) {
+      const s = SCENES.find(x => x.id === sceneId) || SCENES[0];
+      const grad = targetCtx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, s.c1);
+      grad.addColorStop(1, s.c2);
+      targetCtx.fillStyle = grad;
+      targetCtx.fillRect(0, 0, w, h);
+
+      if (sceneId === 'cyber_city') {
+        // Horizon grid
+        targetCtx.strokeStyle = 'rgba(0,242,234,0.22)';
+        targetCtx.lineWidth = 2;
+        const horizon = h * 0.62;
+        for (let i = 0; i < 10; i++) {
+          const y = horizon + Math.pow((i + (timeSec * 0.8) % 1) / 10, 1.8) * (h - horizon);
+          targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(w, y); targetCtx.stroke();
+        }
+        for (let x = -4; x <= 4; x++) {
+          targetCtx.beginPath(); targetCtx.moveTo(w / 2 + x * w * 0.04, horizon); targetCtx.lineTo(w / 2 + x * w * 0.25, h); targetCtx.stroke();
+        }
+        // Buildings
+        targetCtx.fillStyle = 'rgba(7,12,24,0.85)';
+        for (let i = 0; i < 14; i++) {
+          const bw = w / 12;
+          const bx = ((i * bw * 0.92) - timeSec * 12) % (w + bw) - bw * 0.5;
+          const bh = h * (0.18 + ((i * 37) % 30) / 100);
+          targetCtx.fillRect(bx, horizon - bh, bw * 0.78, bh);
+          targetCtx.fillStyle = i % 2 === 0 ? 'rgba(0,242,234,0.5)' : 'rgba(242,201,76,0.45)';
+          targetCtx.fillRect(bx + bw * 0.14, horizon - bh + 16, bw * 0.16, 4);
+          targetCtx.fillStyle = 'rgba(7,12,24,0.85)';
+        }
+        // Glowing sun disc
+        const sg = targetCtx.createRadialGradient(w * 0.5, horizon - h * 0.12, 10, w * 0.5, horizon - h * 0.12, h * 0.24);
+        sg.addColorStop(0, 'rgba(0,242,234,0.75)');
+        sg.addColorStop(1, 'rgba(0,242,234,0)');
+        targetCtx.fillStyle = sg;
+        targetCtx.beginPath(); targetCtx.arc(w * 0.5, horizon - h * 0.12, h * 0.24, 0, Math.PI * 2); targetCtx.fill();
+      } else if (sceneId === 'sunset_drive') {
+        const sunY = h * 0.44 + Math.sin(timeSec * 0.8) * 10;
+        const sg = targetCtx.createRadialGradient(w * 0.5, sunY, 12, w * 0.5, sunY, h * 0.34);
+        sg.addColorStop(0, '#fef08a');
+        sg.addColorStop(0.35, '#fb923c');
+        sg.addColorStop(1, 'rgba(249,115,22,0)');
+        targetCtx.fillStyle = sg;
+        targetCtx.beginPath(); targetCtx.arc(w * 0.5, sunY, h * 0.34, 0, Math.PI * 2); targetCtx.fill();
+        // Hills
+        targetCtx.fillStyle = '#1b0d24';
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 24) {
+          targetCtx.lineTo(x, h * 0.68 + Math.sin(x * 0.008 + timeSec * 0.35) * 26 + Math.cos(x * 0.02) * 12);
+        }
+        targetCtx.lineTo(w, h); targetCtx.closePath(); targetCtx.fill();
+        // Bokeh dots
+        for (let i = 0; i < 16; i++) {
+          const px = ((i * 197 + timeSec * (20 + i * 2)) % w);
+          const py = ((i * 113 + Math.sin(timeSec + i) * 30) % h);
+          targetCtx.fillStyle = 'rgba(254,240,138,0.28)';
+          targetCtx.beginPath(); targetCtx.arc(px, py, 3 + (i % 5) * 2.2, 0, Math.PI * 2); targetCtx.fill();
+        }
+      } else if (sceneId === 'ocean_wave') {
+        targetCtx.fillStyle = 'rgba(224,242,254,0.85)';
+        targetCtx.beginPath(); targetCtx.arc(w * 0.72, h * 0.25, h * 0.08, 0, Math.PI * 2); targetCtx.fill();
+        for (let layer = 0; layer < 4; layer++) {
+          targetCtx.fillStyle = `rgba(14, 116, 144, ${0.22 + layer * 0.16})`;
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, h);
+          for (let x = 0; x <= w; x += 18) {
+            const y = h * (0.48 + layer * 0.1) + Math.sin(x * 0.012 + timeSec * (1.2 + layer * 0.35) + layer) * (14 + layer * 5);
+            targetCtx.lineTo(x, y);
+          }
+          targetCtx.lineTo(w, h); targetCtx.closePath(); targetCtx.fill();
+        }
+      } else if (sceneId === 'studio_portrait') {
+        const spot = targetCtx.createRadialGradient(w * 0.5, h * 0.42, 20, w * 0.5, h * 0.5, w * 0.5);
+        spot.addColorStop(0, 'rgba(244,114,182,0.28)');
+        spot.addColorStop(1, 'rgba(0,0,0,0.4)');
+        targetCtx.fillStyle = spot;
+        targetCtx.fillRect(0, 0, w, h);
+        // Stylized subject silhouette
+        const bob = Math.sin(timeSec * 2) * 5;
+        targetCtx.fillStyle = '#0f172a';
+        targetCtx.beginPath(); targetCtx.arc(w * 0.5, h * 0.38 + bob, h * 0.13, 0, Math.PI * 2); targetCtx.fill();
+        targetCtx.beginPath(); targetCtx.ellipse(w * 0.5, h * 0.74 + bob, h * 0.24, h * 0.26, 0, Math.PI, Math.PI * 2); targetCtx.fill();
+      } else if (sceneId === 'green_screen') {
+        // Pure green backdrop + animated subject card in center (shows Chroma Key working!)
+        targetCtx.save();
+        const cx = w * 0.5 + Math.sin(timeSec * 1.8) * 28;
+        const cy = h * 0.52 + Math.cos(timeSec * 2.4) * 10;
+        targetCtx.fillStyle = '#0f172a';
+        targetCtx.beginPath(); targetCtx.arc(cx, cy - h * 0.12, h * 0.11, 0, Math.PI * 2); targetCtx.fill();
+        targetCtx.fillStyle = '#38bdf8';
+        targetCtx.beginPath(); targetCtx.roundRect(cx - h * 0.13, cy + h * 0.01, h * 0.26, h * 0.28, 28); targetCtx.fill();
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.font = `700 ${Math.round(h * 0.045)}px Inter, sans-serif`;
+        targetCtx.textAlign = 'center';
+        targetCtx.fillText('SUBJEK', cx, cy + h * 0.16);
+        targetCtx.restore();
+      } else if (sceneId === 'neon_pulse') {
+        const cx = w / 2, cy = h / 2;
+        for (let i = 0; i < 8; i++) {
+          const p = ((i / 8) + timeSec * 0.45) % 1;
+          const r = p * Math.max(w, h) * 0.7;
+          targetCtx.strokeStyle = `rgba(34, 211, 238, ${1 - p})`;
+          targetCtx.lineWidth = 3 + p * 6;
+          targetCtx.beginPath();
+          targetCtx.roundRect(cx - r * 0.65, cy - r * 0.4, r * 1.3, r * 0.8, 18);
+          targetCtx.stroke();
+        }
+      }
+    }
+
+    function hexToRgb(hex) {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [0, 217, 72];
+    }
+
+    function buildFilterString(clip) {
+      const base = FILTERS.find(f => f.key === clip.filter)?.css || 'none';
+      const a = clip.adjust || defaultAdjust();
+      const parts = [];
+      if (base !== 'none') parts.push(base);
+      const bri = 1 + (a.brightness + a.exposure * 0.8) / 100;
+      const con = 1 + a.contrast / 100;
+      const sat = 1 + a.saturation / 100;
+      if (Math.abs(bri - 1) > 0.01) parts.push(`brightness(${bri.toFixed(2)})`);
+      if (Math.abs(con - 1) > 0.01) parts.push(`contrast(${con.toFixed(2)})`);
+      if (Math.abs(sat - 1) > 0.01) parts.push(`saturate(${sat.toFixed(2)})`);
+      if (a.temperature > 0) parts.push(`sepia(${(a.temperature / 200).toFixed(2)})`);
+      if (a.temperature < 0) parts.push(`hue-rotate(${(a.temperature * 0.35).toFixed(1)}deg)`);
+      if (a.blur > 0) parts.push(`blur(${a.blur}px)`);
+      if (clip.effect === 'dream_blur') parts.push('blur(1.4px) brightness(1.08)');
+      return parts.length ? parts.join(' ') : 'none';
+    }
+
+    function drawClipContent(targetCtx, w, h, clip, localMs) {
+      const effSpeed = evalSpeedMultiplier(clip, localMs);
+      let timeSec = ((clip.trimStartMs + localMs * effSpeed) / 1000);
+      if (clip.reverse) timeSec = Math.max(0, (clip.sourceDurationMs - localMs * effSpeed) / 1000);
+
+      const reg = mediaRegistry.get(clip.id);
+      if (clip.kind === 'video' && reg?.el) {
+        const v = reg.el;
+        const targetTime = Math.max(0, Math.min(v.duration || 10, timeSec));
+        if (!state.playing && Math.abs(v.currentTime - targetTime) > 0.06) {
+          v.currentTime = targetTime;
+        }
+        if (v.readyState >= 2) {
+          const scale = Math.max(w / v.videoWidth, h / v.videoHeight);
+          const dw = v.videoWidth * scale, dh = v.videoHeight * scale;
+          targetCtx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
+          return;
+        }
+      } else if (clip.kind === 'image' && reg?.el) {
+        const img = reg.el;
+        const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+        const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+        targetCtx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        return;
+      }
+      drawProceduralScene(targetCtx, w, h, clip.sceneId, timeSec);
+    }
+
+    function renderFrame(exportMode = false) {
+      const w = canvas.width, h = canvas.height;
+      const t = state.playheadMs;
+      ctx.save();
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, w, h);
+
+      // Background beneath chroma key
+      const activeClip = state.clips.find(c => t >= c.startMs && t < c.startMs + c.durationMs) || state.clips[state.clips.length - 1];
+      if (activeClip) {
+        const localMs = Math.max(0, t - activeClip.startMs);
+        const fx = activeClip.effect;
+        const fxInt = activeClip.effectIntensity ?? 0.85;
+
+        // Beat phase for Jedag-Jedug (128 BPM = 468.75ms)
+        const beatMs = 468.75;
+        const beatPhase = (localMs % beatMs) / beatMs;
+        const beatPulse = Math.exp(-beatPhase * 5.2);
+
+        let tx = evalKeyframes(activeClip, 'POS_X', activeClip.transform.x, localMs);
+        let ty = evalKeyframes(activeClip, 'POS_Y', activeClip.transform.y, localMs);
+        let sc = evalKeyframes(activeClip, 'SCALE', activeClip.transform.scale, localMs);
+        let rot = evalKeyframes(activeClip, 'ROTATION', activeClip.transform.rotation, localMs);
+        let opa = evalKeyframes(activeClip, 'OPACITY', activeClip.transform.opacity, localMs);
+
+        // Clip In/Out animations
+        const animDur = activeClip.animDurMs || 400;
+        if (activeClip.animIn && activeClip.animIn !== 'none' && localMs < animDur) {
+          const p = localMs / animDur;
+          if (activeClip.animIn === 'fade') opa *= p;
+          if (activeClip.animIn === 'zoom') sc *= (0.7 + 0.3 * p);
+          if (activeClip.animIn === 'slide_up') ty += (1 - p) * 0.25;
+          if (activeClip.animIn === 'slide_left') tx += (1 - p) * 0.3;
+          if (activeClip.animIn === 'bounce') sc *= (1 + Math.sin(p * Math.PI) * 0.14);
+        }
+        const remainMs = activeClip.durationMs - localMs;
+        if (activeClip.animOut && activeClip.animOut !== 'none' && remainMs < animDur) {
+          const p = Math.max(0, remainMs / animDur);
+          if (activeClip.animOut === 'fade') opa *= p;
+          if (activeClip.animOut === 'zoom') sc *= (1.25 - 0.25 * p);
+        }
+
+        // Video effects motion
+        if (fx === 'jj_bass_zoom') sc *= (1 + beatPulse * 0.16 * fxInt);
+        if (fx === 'zoom_pulse') sc *= (1 + Math.sin(localMs * 0.005) * 0.06 * fxInt);
+        if (fx === 'jj_shake') {
+          tx += Math.sin(localMs * 0.09) * 0.014 * beatPulse * fxInt;
+          ty += Math.cos(localMs * 0.11) * 0.01 * beatPulse * fxInt;
+          rot += Math.sin(localMs * 0.07) * 2.5 * beatPulse * fxInt;
+        }
+        if (activeClip.stabilize) {
+          tx = 0.5 + (tx - 0.5) * 0.35;
+          ty = 0.5 + (ty - 0.5) * 0.35;
+        }
+
+        // If chroma key enabled, show cyber background behind
+        if (activeClip.chromaKey?.enabled) {
+          drawProceduralScene(ctx, w, h, 'cyber_city', t / 1000);
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, opa));
+        ctx.filter = buildFilterString(activeClip);
+        ctx.translate(tx * w, ty * h);
+        ctx.rotate((rot * Math.PI) / 180);
+        ctx.scale(sc * (activeClip.transform.flipH ? -1 : 1), sc * (activeClip.transform.flipV ? -1 : 1));
+
+        if (activeClip.chromaKey?.enabled) {
+          const cw = chromaCanvas.width, ch = chromaCanvas.height;
+          chromaCtx.clearRect(0, 0, cw, ch);
+          drawClipContent(chromaCtx, cw, ch, activeClip, localMs);
+          const imgData = chromaCtx.getImageData(0, 0, cw, ch);
+          const d = imgData.data;
+          const [kr, kg, kb] = hexToRgb(activeClip.chromaKey.color || '#00d948');
+          const tol = (activeClip.chromaKey.tolerance || 0.36) * 255 * 1.4;
+          for (let i = 0; i < d.length; i += 4) {
+            const dist = Math.hypot(d[i] - kr, d[i + 1] - kg, d[i + 2] - kb);
+            if (dist < tol) d[i + 3] = 0;
+            else if (dist < tol + 35) d[i + 3] = Math.round(((dist - tol) / 35) * 255);
+          }
+          chromaCtx.putImageData(imgData, 0, 0);
+          ctx.drawImage(chromaCanvas, -w / 2, -h / 2, w, h);
+        } else if (activeClip.cutoutMode === 'portrait') {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, w * 0.28, h * 0.42, 0, 0, Math.PI * 2);
+          ctx.clip();
+          drawClipContent(ctx, w, h, activeClip, localMs);
+        } else {
+          drawClipContent(ctx, w, h, activeClip, localMs);
+        }
+        ctx.restore();
+
+        // Chromatic / Glitch overlay
+        if (fx === 'glitch_rgb' || fx === 'chromatic') {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.fillStyle = `rgba(255,0,90,${0.12 * fxInt})`;
+          ctx.fillRect(Math.sin(t * 0.08) * 14, 0, w, h);
+          ctx.fillStyle = `rgba(0,242,234,${0.12 * fxInt})`;
+          ctx.fillRect(-Math.sin(t * 0.08) * 14, 0, w, h);
+          if (fx === 'glitch_rgb') {
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            for (let i = 0; i < 4; i++) {
+              const sy = ((Math.floor(t / 60) * 137 + i * 193) % h);
+              ctx.fillRect(0, sy, w, 4 + (i % 3) * 4);
+            }
+          }
+          ctx.restore();
+        }
+        if (fx === 'flash_strobe' && beatPhase < 0.24) {
+          ctx.fillStyle = `rgba(255,255,255,${(1 - beatPhase / 0.24) * 0.5 * fxInt})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+        if (fx === 'film_grain') {
+          ctx.fillStyle = 'rgba(255,255,255,0.06)';
+          for (let i = 0; i < 120; i++) {
+            const gx = (Math.sin(i * 78.233 + t * 0.01) * 43758.5453) % 1;
+            const gy = (Math.sin(i * 12.989 + t * 0.02) * 23421.631) % 1;
+            ctx.fillRect(Math.abs(gx) * w, Math.abs(gy) * h, 2, 2);
+          }
+        }
+
+        // Vignette
+        const vig = fx === 'vignette_pro' ? 68 : (activeClip.adjust?.vignette || 0);
+        if (vig > 0) {
+          const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.65);
+          vg.addColorStop(0, 'rgba(0,0,0,0)');
+          vg.addColorStop(1, `rgba(0,0,0,${Math.min(0.88, vig / 100)})`);
+          ctx.fillStyle = vg;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Transition out
+        if (activeClip.transitionOut && activeClip.transitionOut !== 'none' && remainMs < activeClip.transitionDurMs) {
+          const p = 1 - Math.max(0, remainMs / Math.max(1, activeClip.transitionDurMs));
+          if (activeClip.transitionOut === 'flash') {
+            ctx.fillStyle = `rgba(255,255,255,${Math.sin(p * Math.PI) * 0.9})`;
+            ctx.fillRect(0, 0, w, h);
+          } else if (activeClip.transitionOut === 'dip_black' || activeClip.transitionOut === 'dissolve') {
+            ctx.fillStyle = `rgba(0,0,0,${p * (activeClip.transitionOut === 'dissolve' ? 0.5 : 0.95)})`;
+            ctx.fillRect(0, 0, w, h);
+          } else if (activeClip.transitionOut === 'slide_left') {
+            ctx.fillStyle = '#0b0d12';
+            ctx.fillRect(w * (1 - p), 0, w, h);
+          } else if (activeClip.transitionOut === 'zoom_out') {
+            ctx.fillStyle = `rgba(255,255,255,${p * 0.35})`;
+            ctx.fillRect(0, 0, w, h);
+          }
+        }
+      }
+
+      // Draw Overlays / Stickers
+      for (const ov of state.overlays) {
+        if (t < ov.startMs || t > ov.startMs + ov.durationMs) continue;
+        ctx.save();
+        ctx.globalAlpha = ov.transform.opacity ?? 1;
+        ctx.translate(ov.transform.x * w, ov.transform.y * h);
+        ctx.rotate(((ov.transform.rotation || 0) * Math.PI) / 180);
+        ctx.scale(ov.transform.scale || 1, ov.transform.scale || 1);
+        if (ov.kind === 'sticker') {
+          const st = STICKERS.find(s => s.key === ov.svgKey) || STICKERS[0];
+          const bw = Math.round(w * 0.16), bh = Math.round(h * 0.085);
+          ctx.fillStyle = st.bg;
+          ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 12); ctx.fill();
+          ctx.fillStyle = st.fg;
+          ctx.font = `800 ${Math.round(bh * 0.44)}px Inter, sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(st.name, 0, 1);
+        } else {
+          const pw = Math.round(w * 0.28), ph = Math.round(h * 0.28);
+          ctx.beginPath(); ctx.roundRect(-pw / 2, -ph / 2, pw, ph, 12); ctx.clip();
+          drawProceduralScene(ctx, pw, ph, ov.sceneId || 'sunset_drive', t / 1000);
+          ctx.strokeStyle = '#00d4c8'; ctx.lineWidth = 4;
+          ctx.strokeRect(-pw / 2, -ph / 2, pw, ph);
+        }
+        ctx.restore();
+      }
+
+      // Draw Text & Captions
+      for (const tx of state.texts) {
+        if (t < tx.startMs || t > tx.startMs + tx.durationMs) continue;
+        const local = t - tx.startMs;
+        let alpha = tx.opacity ?? 1;
+        let dy = 0;
+        if (tx.animIn === 'fade' && local < 300) alpha *= local / 300;
+        if (tx.animIn === 'slide_up' && local < 300) dy = (1 - local / 300) * 28;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(tx.x * w, tx.y * h + dy);
+        ctx.rotate(((tx.rotation || 0) * Math.PI) / 180);
+        const fontSize = Math.round((tx.size || 38) * (h / 720));
+        ctx.font = `${tx.bold ? '800' : '500'} ${fontSize}px "${tx.font || 'Inter'}", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const metrics = ctx.measureText(tx.content);
+        const padX = fontSize * 0.45, padY = fontSize * 0.28;
+        if (tx.bgColor && tx.bgColor !== 'transparent') {
+          ctx.fillStyle = tx.bgColor;
+          ctx.beginPath();
+          ctx.roundRect(-metrics.width / 2 - padX, -fontSize / 2 - padY, metrics.width + padX * 2, fontSize + padY * 2, 10);
+          ctx.fill();
+        }
+        if (tx.strokeColor && tx.strokeColor !== 'transparent') {
+          ctx.strokeStyle = tx.strokeColor;
+          ctx.lineWidth = Math.max(2, fontSize * 0.12);
+          ctx.lineJoin = 'round';
+          ctx.strokeText(tx.content, 0, 0);
+        }
+        ctx.fillStyle = tx.color || '#ffffff';
+        ctx.fillText(tx.content, 0, 0);
+        ctx.restore();
+      }
+
+      // Safe zone guides (editor only)
+      if (state.showSafeZone && !exportMode) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 212, 200, 0.55)';
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(w * 0.08, h * 0.1, w * 0.84, h * 0.72);
+        ctx.restore();
+      }
+
+      // Watermark if Free mode or checkbox enabled during export
+      const showWm = exportMode ? document.getElementById('exportWatermark').checked : !state.proUnlocked;
+      if (showWm) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.roundRect(w - 190, 18, 172, 34, 8); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = '700 15px Inter, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('CapCut Replica Free', w - 104, 35);
+        ctx.restore();
+      }
+
+      ctx.restore();
+      document.getElementById('timecodeDisplay').innerHTML = `${fmtTime(state.playheadMs)} <span>/ ${fmtTime(getTotalDurationMs())}</span>`;
+    }
+
+    /* =====================================================================
+       PLAYBACK LOOP
+    ===================================================================== */
+    let rafId = null;
+    let lastTs = 0;
+
+    function loop(ts) {
+      if (!state.playing) return;
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(100, ts - lastTs);
+      lastTs = ts;
+      const prev = state.playheadMs;
+      state.playheadMs += dt;
+      const total = getTotalDurationMs();
+      if (state.playheadMs >= total) {
+        if (state.loop) {
+          state.playheadMs = 0;
+          lastBeatIndex = -1;
+        } else {
+          state.playheadMs = total;
+          togglePlay(false);
+        }
+      }
+      tickAudioPlayback(prev, state.playheadMs);
+      updatePlayheadUI();
+      renderFrame();
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function togglePlay(force) {
+      const next = typeof force === 'boolean' ? force : !state.playing;
+      state.playing = next;
+      const icon = document.getElementById('playIcon');
+      if (next) {
+        ensureAudioCtx();
+        lastTs = 0;
+        lastBeatIndex = -1;
+        icon.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+        // Sync HTML5 video elements
+        for (const c of state.clips) {
+          const r = mediaRegistry.get(c.id);
+          if (c.kind === 'video' && r?.el) r.el.play().catch(() => {});
+        }
+        rafId = requestAnimationFrame(loop);
+      } else {
+        icon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+        if (rafId) cancelAnimationFrame(rafId);
+        for (const c of state.clips) {
+          const r = mediaRegistry.get(c.id);
+          if (c.kind === 'video' && r?.el) r.el.pause();
+        }
+      }
+    }
+
+    /* =====================================================================
+       TIMELINE RENDER & INTERACTION
+    ===================================================================== */
+    function pxPerMs() { return state.zoomPxPerSec / 1000; }
+
+    function updatePlayheadUI() {
+      const x = state.playheadMs * pxPerMs();
+      document.getElementById('playhead').style.left = `${x}px`;
+    }
+
+    function renderTimeline() {
+      const total = Math.max(getTotalDurationMs() + 2500, 14000);
+      const scale = pxPerMs();
+      const widthPx = Math.ceil(total * scale);
+      const inner = document.getElementById('timelineInner');
+      inner.style.width = `${widthPx}px`;
+
+      // Ruler
+      const ruler = document.getElementById('timelineRuler');
+      ruler.innerHTML = '';
+      const secCount = Math.ceil(total / 1000);
+      for (let s = 0; s <= secCount; s++) {
+        const x = s * 1000 * scale;
+        const tick = document.createElement('div');
+        tick.className = 'ruler-tick major';
+        tick.style.left = `${x}px`;
+        ruler.appendChild(tick);
+        const lbl = document.createElement('div');
+        lbl.className = 'ruler-label';
+        lbl.style.left = `${x}px`;
+        lbl.textContent = `${s}s`;
+        ruler.appendChild(lbl);
+        if (s < secCount) {
+          const sub = document.createElement('div');
+          sub.className = 'ruler-tick minor';
+          sub.style.left = `${(s + 0.5) * 1000 * scale}px`;
+          ruler.appendChild(sub);
+        }
+      }
+      for (const mk of state.markers) {
+        const pin = document.createElement('div');
+        pin.className = 'marker-pin';
+        pin.style.left = `${mk.timeMs * scale}px`;
+        pin.title = `${mk.label} (${fmtTime(mk.timeMs)})`;
+        pin.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.playheadMs = mk.timeMs;
+          updatePlayheadUI();
+          renderFrame();
+        });
+        ruler.appendChild(pin);
+      }
+
+      // Lanes
+      const laneVideo = document.getElementById('laneVideo');
+      const laneText = document.getElementById('laneText');
+      const laneOverlay = document.getElementById('laneOverlay');
+      const laneAudio = document.getElementById('laneAudio');
+      laneVideo.innerHTML = ''; laneText.innerHTML = ''; laneOverlay.innerHTML = ''; laneAudio.innerHTML = '';
+
+      state.clips.forEach((c, idx) => {
+        const el = createClipBlock(c, 'video', scale, c.name, [
+          c.speed !== 1 ? `${c.speed}x` : '',
+          c.effect !== 'none' ? 'FX' : '',
+          c.chromaKey?.enabled ? 'CK' : '',
+        ].filter(Boolean));
+        if (c.keyframes?.length) {
+          c.keyframes.forEach(k => {
+            const kd = document.createElement('div');
+            kd.className = 'kf-dot';
+            kd.style.left = `${Math.max(4, Math.min(c.durationMs - 4, k.timeMs)) * scale}px`;
+            el.appendChild(kd);
+          });
+        }
+        laneVideo.appendChild(el);
+
+        if (idx < state.clips.length - 1) {
+          const tb = document.createElement('div');
+          tb.className = 'trans-badge';
+          tb.style.left = `${(c.startMs + c.durationMs) * scale}px`;
+          tb.title = `Transisi: ${c.transitionOut}`;
+          tb.textContent = c.transitionOut === 'none' ? '|' : '⇄';
+          tb.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.selected = { type: 'video', id: c.id };
+            openDrawerTab('transitions');
+            renderTimeline();
+            renderInspector();
+          });
+          laneVideo.appendChild(tb);
+        }
+      });
+
+      state.texts.forEach(tx => {
+        laneText.appendChild(createClipBlock(tx, 'text', scale, tx.content, [tx.isCaption ? 'CC' : 'T']));
+      });
+
+      state.overlays.forEach(ov => {
+        laneOverlay.appendChild(createClipBlock(ov, 'overlay', scale, ov.label, [ov.kind === 'sticker' ? 'STK' : 'PiP']));
+      });
+
+      state.audios.forEach(a => {
+        const el = createClipBlock(a, 'audio', scale, a.name, [a.noiseReduce ? 'NR' : '']);
+        const wf = document.createElement('div');
+        wf.className = 'waveform-bg';
+        wf.style.background = 'repeating-linear-gradient(90deg, #34d399 0px, #34d399 2px, transparent 2px, transparent 6px)';
+        el.appendChild(wf);
+        laneAudio.appendChild(el);
+      });
+
+      updatePlayheadUI();
+    }
+
+    function createClipBlock(item, type, scale, label, badges = []) {
+      const el = document.createElement('div');
+      el.className = `tl-clip ${type}`;
+      if (state.selected.type === type && state.selected.id === item.id) el.classList.add('selected');
+      el.style.left = `${item.startMs * scale}px`;
+      el.style.width = `${Math.max(24, item.durationMs * scale)}px`;
+      el.innerHTML = `<span class="clip-label">${label}</span><span class="clip-badges">${badges.map(b => `<span>${b}</span>`).join('')}</span>`;
+
+      const lh = document.createElement('div'); lh.className = 'trim-handle left';
+      const rh = document.createElement('div'); rh.className = 'trim-handle right';
+      el.appendChild(lh); el.appendChild(rh);
+
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.selected = { type, id: item.id };
+        renderTimeline();
+        renderInspector();
+      });
+
+      // Right trim handle drag
+      rh.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        pushUndo();
+        const startX = e.clientX;
+        const origDur = item.durationMs;
+        const onMove = (ev) => {
+          const dx = ev.clientX - startX;
+          item.durationMs = Math.max(400, Math.round(origDur + dx / pxPerMs()));
+          if (type === 'video') repackMainClips();
+          renderTimeline();
+          renderFrame();
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+
+      // Left trim handle drag
+      lh.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        pushUndo();
+        const startX = e.clientX;
+        const origStart = item.startMs;
+        const origDur = item.durationMs;
+        const onMove = (ev) => {
+          const dx = ev.clientX - startX;
+          const deltaMs = Math.round(dx / pxPerMs());
+          const clamped = Math.max(-origStart, Math.min(origDur - 400, deltaMs));
+          if (type === 'video') {
+            item.durationMs = Math.max(400, origDur - clamped);
+            repackMainClips();
+          } else {
+            item.startMs = origStart + clamped;
+            item.durationMs = origDur - clamped;
+          }
+          renderTimeline();
+          renderFrame();
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+
+      return el;
+    }
+
+    // Ruler scrub
+    const rulerEl = document.getElementById('timelineRuler');
+    function seekFromEvent(e) {
+      const rect = rulerEl.getBoundingClientRect();
+      const x = Math.max(0, e.clientX - rect.left);
+      state.playheadMs = Math.max(0, Math.min(getTotalDurationMs(), x / pxPerMs()));
+      updatePlayheadUI();
+      renderFrame();
+    }
+    rulerEl.addEventListener('pointerdown', (e) => {
+      seekFromEvent(e);
+      const onMove = (ev) => seekFromEvent(ev);
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+
+    /* =====================================================================
+       CANVAS DRAG-TO-REPOSITION (Text / Sticker / Video)
+    ===================================================================== */
+    let draggingCanvas = false;
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      const t = state.playheadMs;
+      // Hit test text first
+      const hitText = [...state.texts].reverse().find(tx => t >= tx.startMs && t <= tx.startMs + tx.durationMs && Math.abs(ny - tx.y) < 0.14 && Math.abs(nx - tx.x) < 0.38);
+      if (hitText) {
+        state.selected = { type: 'text', id: hitText.id };
+        draggingCanvas = { item: hitText, kind: 'text', ox: nx - hitText.x, oy: ny - hitText.y };
+        pushUndo(); renderTimeline(); renderInspector(); return;
+      }
+      const hitOv = [...state.overlays].reverse().find(ov => t >= ov.startMs && t <= ov.startMs + ov.durationMs && Math.abs(ny - ov.transform.y) < 0.15 && Math.abs(nx - ov.transform.x) < 0.16);
+      if (hitOv) {
+        state.selected = { type: 'overlay', id: hitOv.id };
+        draggingCanvas = { item: hitOv, kind: 'overlay', ox: nx - hitOv.transform.x, oy: ny - hitOv.transform.y };
+        pushUndo(); renderTimeline(); renderInspector(); return;
+      }
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!draggingCanvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      const x = Math.max(0.05, Math.min(0.95, nx - draggingCanvas.ox));
+      const y = Math.max(0.05, Math.min(0.95, ny - draggingCanvas.oy));
+      if (draggingCanvas.kind === 'text') {
+        draggingCanvas.item.x = x; draggingCanvas.item.y = y;
+      } else {
+        draggingCanvas.item.transform.x = x; draggingCanvas.item.transform.y = y;
+      }
+      renderFrame();
+    });
+    window.addEventListener('pointerup', () => { draggingCanvas = false; });
+
+    /* =====================================================================
+       INSPECTOR RENDERING
+    ===================================================================== */
+    function getSelectedItem() {
+      const { type, id } = state.selected;
+      if (!id) return null;
+      if (type === 'video') return state.clips.find(x => x.id === id);
+      if (type === 'text') return state.texts.find(x => x.id === id);
+      if (type === 'overlay') return state.overlays.find(x => x.id === id);
+      if (type === 'audio') return state.audios.find(x => x.id === id);
+      return null;
+    }
+
+    function sliderHtml(id, label, min, max, step, val, unit = '') {
+      return `
+        <div class="field">
+          <span class="field-label">${label} <span id="${id}_val" class="field-val">${val}${unit}</span></span>
+          <input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" />
+        </div>`;
+    }
+
+    function bindSlider(id, unit, onChange) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      syncRangeVisual(el);
+      el.addEventListener('input', () => {
+        syncRangeVisual(el);
+        const vEl = document.getElementById(`${id}_val`);
+        if (vEl) vEl.textContent = `${el.value}${unit}`;
+        onChange(parseFloat(el.value));
+      });
+    }
+
+    function renderInspector() {
+      const body = document.getElementById('inspectorBody');
+      const item = getSelectedItem();
+      const type = state.selected.type;
+      const tab = state.inspectorTab;
+
+      if (!item) {
+        body.innerHTML = `<div class="empty-state">Pilih klip video, teks, stiker, atau audio di timeline untuk mengedit propertinya.</div>`;
+        return;
+      }
+
+      if (type === 'text') {
+        body.innerHTML = `
+          <div class="prop-card">
+            <div class="section-head"><strong style="font-size:12px;">Edit Teks</strong><span class="free-badge">Live</span></div>
+            <div class="field"><label for="inspTxtContent">Isi Teks</label><textarea id="inspTxtContent" class="textarea">${item.content}</textarea></div>
+            <div class="field"><label for="inspTxtFont">Font</label>
+              <select id="inspTxtFont" class="select">
+                <option value="Inter" ${item.font === 'Inter' ? 'selected' : ''}>Inter Sans</option>
+                <option value="Playfair Display" ${item.font === 'Playfair Display' ? 'selected' : ''}>Playfair Serif</option>
+                <option value="JetBrains Mono" ${item.font === 'JetBrains Mono' ? 'selected' : ''}>JetBrains Mono</option>
+              </select>
+            </div>
+            ${sliderHtml('inspTxtSize', 'Ukuran Font', 16, 84, 1, item.size, 'px')}
+            ${sliderHtml('inspTxtDur', 'Durasi', 400, 12000, 100, item.durationMs, 'ms')}
+            ${sliderHtml('inspTxtRot', 'Rotasi', -180, 180, 1, item.rotation || 0, '°')}
+            <div class="field"><label>Warna Teks</label>
+              <div class="color-swatches" id="inspTxtColors"></div>
+            </div>
+          </div>`;
+        document.getElementById('inspTxtContent').addEventListener('input', (e) => { item.content = e.target.value; renderTimeline(); renderFrame(); });
+        document.getElementById('inspTxtFont').addEventListener('change', (e) => { item.font = e.target.value; renderFrame(); });
+        bindSlider('inspTxtSize', 'px', v => { item.size = v; renderFrame(); });
+        bindSlider('inspTxtDur', 'ms', v => { item.durationMs = v; renderTimeline(); renderFrame(); });
+        bindSlider('inspTxtRot', '°', v => { item.rotation = v; renderFrame(); });
+        const swWrap = document.getElementById('inspTxtColors');
+        ['#ffffff', '#facc15', '#00f2ea', '#f472b6', '#34d399', '#ff5a65', '#111827'].forEach(col => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = `swatch ${item.color === col ? 'active' : ''}`;
+          b.style.background = col;
+          b.addEventListener('click', () => { item.color = col; renderInspector(); renderFrame(); });
+          swWrap.appendChild(b);
+        });
+        return;
+      }
+
+      if (type === 'audio') {
+        body.innerHTML = `
+          <div class="prop-card">
+            <div class="section-head"><strong style="font-size:12px;">Properti Audio</strong></div>
+            <div style="font-weight:700;font-size:12px;">${item.name}</div>
+            ${sliderHtml('inspAudVol', 'Volume', 0, 200, 5, Math.round(item.volume * 100), '%')}
+            ${sliderHtml('inspAudFi', 'Fade In', 0, 3000, 100, item.fadeInMs || 0, 'ms')}
+            ${sliderHtml('inspAudFo', 'Fade Out', 0, 3000, 100, item.fadeOutMs || 0, 'ms')}
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;">
+              <input type="checkbox" id="inspAudNr" ${item.noiseReduce ? 'checked' : ''} />
+              Noise Reduction <span class="pro-badge">PRO</span>
+            </label>
+          </div>`;
+        bindSlider('inspAudVol', '%', v => { item.volume = v / 100; });
+        bindSlider('inspAudFi', 'ms', v => { item.fadeInMs = v; });
+        bindSlider('inspAudFo', 'ms', v => { item.fadeOutMs = v; });
+        document.getElementById('inspAudNr').addEventListener('change', e => { item.noiseReduce = e.target.checked; renderTimeline(); toast(item.noiseReduce ? 'Noise Reduction aktif' : 'Noise Reduction mati'); });
+        return;
+      }
+
+      if (type === 'overlay') {
+        body.innerHTML = `
+          <div class="prop-card">
+            <div class="section-head"><strong style="font-size:12px;">Overlay / Stiker</strong><span class="pro-badge">PiP</span></div>
+            ${sliderHtml('inspOvScale', 'Skala', 0.3, 2.5, 0.05, item.transform.scale || 1, 'x')}
+            ${sliderHtml('inspOvRot', 'Rotasi', -180, 180, 1, item.transform.rotation || 0, '°')}
+            ${sliderHtml('inspOvOpa', 'Opasitas', 0, 100, 1, Math.round((item.transform.opacity ?? 1) * 100), '%')}
+            ${sliderHtml('inspOvDur', 'Durasi', 400, 12000, 100, item.durationMs, 'ms')}
+          </div>`;
+        bindSlider('inspOvScale', 'x', v => { item.transform.scale = v; renderFrame(); });
+        bindSlider('inspOvRot', '°', v => { item.transform.rotation = v; renderFrame(); });
+        bindSlider('inspOvOpa', '%', v => { item.transform.opacity = v / 100; renderFrame(); });
+        bindSlider('inspOvDur', 'ms', v => { item.durationMs = v; renderTimeline(); renderFrame(); });
+        return;
+      }
+
+      // VIDEO CLIP INSPECTOR TABS
+      if (tab === 'basic') {
+        body.innerHTML = `
+          <div class="prop-card">
+            <div class="section-head"><strong style="font-size:12px;">Transformasi Klip</strong><button id="btnResetTf" class="chip" type="button">Reset</button></div>
+            ${sliderHtml('inspScale', 'Skala', 0.4, 3, 0.05, item.transform.scale, 'x')}
+            ${sliderHtml('inspPosX', 'Posisi X', 0, 100, 1, Math.round(item.transform.x * 100), '%')}
+            ${sliderHtml('inspPosY', 'Posisi Y', 0, 100, 1, Math.round(item.transform.y * 100), '%')}
+            ${sliderHtml('inspRot', 'Rotasi', -180, 180, 1, item.transform.rotation, '°')}
+            ${sliderHtml('inspOpa', 'Opasitas', 0, 100, 1, Math.round(item.transform.opacity * 100), '%')}
+            <div class="row">
+              <button id="btnFlipH" class="btn btn-sm ${item.transform.flipH ? 'btn-primary' : ''}" type="button">Flip Horizontal</button>
+              <button id="btnFlipV" class="btn btn-sm ${item.transform.flipV ? 'btn-primary' : ''}" type="button">Flip Vertical</button>
+            </div>
+          </div>
+          <div class="prop-card">
+            ${sliderHtml('inspFxInt', 'Intensitas Efek', 0, 100, 5, Math.round((item.effectIntensity ?? 0.85) * 100), '%')}
+            ${sliderHtml('inspDur', 'Durasi Klip', 500, 15000, 100, item.durationMs, 'ms')}
+          </div>`;
+        document.getElementById('btnResetTf').addEventListener('click', () => { pushUndo(); item.transform = defaultTransform(); renderInspector(); renderFrame(); });
+        bindSlider('inspScale', 'x', v => { item.transform.scale = v; renderFrame(); });
+        bindSlider('inspPosX', '%', v => { item.transform.x = v / 100; renderFrame(); });
+        bindSlider('inspPosY', '%', v => { item.transform.y = v / 100; renderFrame(); });
+        bindSlider('inspRot', '°', v => { item.transform.rotation = v; renderFrame(); });
+        bindSlider('inspOpa', '%', v => { item.transform.opacity = v / 100; renderFrame(); });
+        bindSlider('inspFxInt', '%', v => { item.effectIntensity = v / 100; renderFrame(); });
+        bindSlider('inspDur', 'ms', v => { item.durationMs = v; repackMainClips(); renderTimeline(); renderFrame(); });
+        document.getElementById('btnFlipH').addEventListener('click', () => { item.transform.flipH = !item.transform.flipH; renderInspector(); renderFrame(); });
+        document.getElementById('btnFlipV').addEventListener('click', () => { item.transform.flipV = !item.transform.flipV; renderInspector(); renderFrame(); });
+      } else if (tab === 'color') {
+        const a = item.adjust || (item.adjust = defaultAdjust());
+        body.innerHTML = `
+          <div class="prop-card">
+            <div class="section-head"><strong style="font-size:12px;">Color Adjust</strong><button id="btnResetAdj" class="chip" type="button">Reset</button></div>
+            ${sliderHtml('adjBri', 'Brightness', -60, 60, 1, a.brightness)}
+            ${sliderHtml('adjCon', 'Contrast', -60, 60, 1, a.contrast)}
+            ${sliderHtml('adjSat', 'Saturation', -100, 100, 1, a.saturation)}
+            ${sliderHtml('adjTemp', 'Temperature', -100, 100, 1, a.temperature)}
+            ${sliderHtml('adjBlur', 'Blur', 0, 16, 0.5, a.blur, 'px')}
+            ${sliderHtml('adjVig', 'Vignette', 0, 85, 1, a.vignette, '%')}
+          </div>`;
+        document.getElementById('btnResetAdj').addEventListener('click', () => { item.adjust = defaultAdjust(); renderInspector(); renderFrame(); });
+        bindSlider('adjBri', '', v => { a.brightness = v; renderFrame(); });
+        bindSlider('adjCon', '', v => { a.contrast = v; renderFrame(); });
+        bindSlider('adjSat', '', v => { a.saturation = v; renderFrame(); });
+        bindSlider('adjTemp', '', v => { a.temperature = v; renderFrame(); });
+        bindSlider('adjBlur', 'px', v => { a.blur = v; renderFrame(); });
+        bindSlider('adjVig', '%', v => { a.vignette = v; renderFrame(); });
+      } else if (tab === 'speed') {
+        body.innerHTML = `
+          <div class="prop-card">
+            <div class="section-head"><strong style="font-size:12px;">Kecepatan &amp; Kurva</strong><span class="pro-badge">PRO</span></div>
+            ${sliderHtml('spdVal', 'Kecepatan Normal', 0.1, 4, 0.1, item.speed, 'x')}
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;">
+              <input type="checkbox" id="spdReverse" ${item.reverse ? 'checked' : ''} />
+              Reverse (Putar Mundur)
+            </label>
+            <div class="sub-label">Kurva Kecepatan (Speed Curve)</div>
+            <div class="row-auto" id="curvePresets"></div>
+            <canvas id="curveCanvas" width="248" height="110"></canvas>
+          </div>`;
+        bindSlider('spdVal', 'x', v => { item.speed = v; renderTimeline(); renderFrame(); });
+        document.getElementById('spdReverse').addEventListener('change', e => { item.reverse = e.target.checked; renderFrame(); toast(item.reverse ? 'Reverse aktif' : 'Reverse mati'); });
+        const cpWrap = document.getElementById('curvePresets');
+        Object.keys(SPEED_CURVES).forEach(k => {
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = `chip ${item.curvePreset === k ? 'active' : ''}`;
+          btn.textContent = k.replace('_', ' ');
+          btn.addEventListener('click', () => { item.curvePreset = k; renderInspector(); renderFrame(); });
+          cpWrap.appendChild(btn);
+        });
+        drawCurveGraph(item.curvePreset);
+      } else if (tab === 'keyframe') {
+        body.innerHTML = `
+          <div class="prop-card">
+            <div class="section-head"><strong style="font-size:12px;">Keyframe Animator</strong><span class="pro-badge">PRO</span></div>
+            <p style="margin:0;font-size:11px;color:var(--text-muted);">Geser playhead di dalam klip lalu tambah titik keyframe untuk animasi mulus.</p>
+            <div class="row">
+              <button id="btnAddKfScale" class="btn btn-primary btn-sm" type="button">+ Scale</button>
+              <button id="btnAddKfPos" class="btn btn-sm" type="button">+ Posisi</button>
+              <button id="btnClearKf" class="btn btn-danger btn-sm" type="button">Hapus</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto;">
+              ${(item.keyframes || []).length === 0 ? '<div style="font-size:11px;color:var(--text-dim);">Belum ada keyframe.</div>' :
+                item.keyframes.map((k, i) => `<div class="list-item"><span style="font-size:11px;">◆ ${k.prop} @ ${fmtTime(k.timeMs)} = ${k.value.toFixed(2)}</span><button class="chip" data-del-kf="${i}">✕</button></div>`).join('')}
+            </div>
+          </div>`;
+        const localMs = Math.max(0, Math.min(item.durationMs, state.playheadMs - item.startMs));
+        document.getElementById('btnAddKfScale').addEventListener('click', () => {
+          pushUndo();
+          item.keyframes = item.keyframes || [];
+          item.keyframes.push({ prop: 'SCALE', timeMs: localMs, value: item.transform.scale, easing: 'ease' });
+          renderInspector(); renderTimeline(); renderFrame(); toast('Keyframe SCALE ditambahkan');
+        });
+        document.getElementById('btnAddKfPos').addEventListener('click', () => {
+          pushUndo();
+          item.keyframes = item.keyframes || [];
+          item.keyframes.push({ prop: 'POS_X', timeMs: localMs, value: item.transform.x, easing: 'ease' });
+          item.keyframes.push({ prop: 'POS_Y', timeMs: localMs, value: item.transform.y, easing: 'ease' });
+          renderInspector(); renderTimeline(); renderFrame(); toast('Keyframe POS ditambahkan');
+        });
+        document.getElementById('btnClearKf').addEventListener('click', () => { pushUndo(); item.keyframes = []; renderInspector(); renderTimeline(); renderFrame(); });
+        body.querySelectorAll('[data-del-kf]').forEach(btn => btn.addEventListener('click', () => {
+          item.keyframes.splice(parseInt(btn.dataset.delKf, 10), 1); renderInspector(); renderTimeline(); renderFrame();
+        }));
+      } else if (tab === 'pro') {
+        body.innerHTML = `
+          <div class="prop-card">
+            <div class="section-head"><strong style="font-size:12px;">Chroma Key (Green Screen)</strong><span class="pro-badge">PRO</span></div>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;">
+              <input type="checkbox" id="proCkEn" ${item.chromaKey?.enabled ? 'checked' : ''} /> Aktifkan Chroma Key
+            </label>
+            <div class="row">
+              <span style="font-size:11px;color:var(--text-muted);">Warna Kunci</span>
+              <input type="color" id="proCkCol" value="${item.chromaKey?.color || '#00d948'}" style="height:28px;border:none;background:none;cursor:pointer;" />
+            </div>
+            ${sliderHtml('proCkTol', 'Toleransi', 0.1, 0.85, 0.02, item.chromaKey?.tolerance || 0.36)}
+          </div>
+          <div class="prop-card">
+            <div class="section-head"><strong style="font-size:12px;">Smart Cutout &amp; Stabilize</strong><span class="pro-badge">PRO</span></div>
+            <select id="proCutoutMode" class="select">
+              <option value="none" ${item.cutoutMode === 'none' ? 'selected' : ''}>Tanpa Cutout</option>
+              <option value="portrait" ${item.cutoutMode === 'portrait' ? 'selected' : ''}>AI Portrait Mask</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;">
+              <input type="checkbox" id="proStab" ${item.stabilize ? 'checked' : ''} /> Stabilisasi Anti-Guncang
+            </label>
+          </div>`;
+        document.getElementById('proCkEn').addEventListener('change', e => { item.chromaKey.enabled = e.target.checked; renderTimeline(); renderFrame(); });
+        document.getElementById('proCkCol').addEventListener('input', e => { item.chromaKey.color = e.target.value; renderFrame(); });
+        bindSlider('proCkTol', '', v => { item.chromaKey.tolerance = v; renderFrame(); });
+        document.getElementById('proCutoutMode').addEventListener('change', e => { item.cutoutMode = e.target.value; renderFrame(); });
+        document.getElementById('proStab').addEventListener('change', e => { item.stabilize = e.target.checked; renderFrame(); toast(item.stabilize ? 'Stabilisasi aktif' : 'Stabilisasi mati'); });
+      }
+    }
+
+    function drawCurveGraph(preset) {
+      const c = document.getElementById('curveCanvas');
+      if (!c) return;
+      const g = c.getContext('2d');
+      const w = c.width, h = c.height;
+      g.clearRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(255,255,255,0.08)';
+      for (let i = 1; i < 4; i++) {
+        g.beginPath(); g.moveTo(0, (h / 4) * i); g.lineTo(w, (h / 4) * i); g.stroke();
+      }
+      const pts = SPEED_CURVES[preset] || SPEED_CURVES.flat;
+      g.strokeStyle = '#00d4c8'; g.lineWidth = 2.5;
+      g.beginPath();
+      pts.forEach((p, idx) => {
+        const x = 10 + p.t * (w - 20);
+        const y = h - 12 - Math.min(1, p.v / 3.4) * (h - 24);
+        if (idx === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      });
+      g.stroke();
+      g.fillStyle = '#f2c94c';
+      pts.forEach(p => {
+        const x = 10 + p.t * (w - 20);
+        const y = h - 12 - Math.min(1, p.v / 3.4) * (h - 24);
+        g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill();
+      });
+    }
+
+    /* =====================================================================
+       LEFT DRAWER POPULATION
+    ===================================================================== */
+    function populateCatalogs() {
+      // Scenes
+      const sg = document.getElementById('sceneGallery');
+      sg.innerHTML = '';
+      SCENES.forEach(s => {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'asset-card';
+        btn.innerHTML = `
+          <div class="asset-thumb" style="background:linear-gradient(135deg,${s.c1},${s.c2})">
+            <span style="text-shadow:0 1px 4px rgba(0,0,0,0.8)">${s.dur / 1000}s</span>
+          </div>
+          <div class="asset-name"><span>${s.name}</span>${s.pro ? '<span class="pro-badge">PRO</span>' : ''}</div>`;
+        btn.addEventListener('click', () => {
+          pushUndo();
+          const c = makeClip({ name: s.name, sceneId: s.id, durationMs: s.dur, startMs: getTotalDurationMs() });
+          state.clips.push(c);
+          repackMainClips();
+          state.selected = { type: 'video', id: c.id };
+          renderTimeline(); renderInspector(); renderFrame();
+          toast(`Klip "${s.name}" ditambahkan`);
+        });
+        sg.appendChild(btn);
+      });
+
+      // BGM
+      const bl = document.getElementById('bgmList');
+      bl.innerHTML = '';
+      BGM_TRACKS.forEach(t => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        row.innerHTML = `
+          <div class="list-item-info">
+            <div class="list-item-title">${t.name} ${t.pro ? '<span class="pro-badge">PRO</span>' : ''}</div>
+            <div class="list-item-sub">${t.bpm} BPM • Synth Web Audio</div>
+          </div>
+          <button class="btn btn-sm" type="button">+ Track</button>`;
+        row.querySelector('button').addEventListener('click', () => {
+          pushUndo();
+          const a = { id: uid('aud'), name: t.name, kind: 'bgm', presetKey: t.key, bpm: t.bpm, startMs: 0, durationMs: t.dur, volume: 0.85, fadeInMs: 200, fadeOutMs: 600, noiseReduce: false };
+          state.audios.push(a);
+          state.selected = { type: 'audio', id: a.id };
+          renderTimeline(); renderInspector();
+          toast(`BGM "${t.name}" ditambahkan`);
+        });
+        bl.appendChild(row);
+      });
+
+      // SFX
+      const sl = document.getElementById('sfxList');
+      sl.innerHTML = '';
+      SFX_LIST.forEach(s => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip';
+        b.textContent = s.name;
+        b.addEventListener('click', () => {
+          ensureAudioCtx(); playSynthHit(s.key);
+          pushUndo();
+          state.audios.push({ id: uid('sfx'), name: s.name, kind: 'sfx', presetKey: s.key, startMs: state.playheadMs, durationMs: s.dur, volume: 0.9, fadeInMs: 0, fadeOutMs: 0 });
+          renderTimeline();
+          toast(`SFX ${s.name} di ${fmtTime(state.playheadMs)}`);
+        });
+        sl.appendChild(b);
+      });
+
+      // Text presets
+      const tg = document.getElementById('textPresetGrid');
+      tg.innerHTML = '';
+      TEXT_PRESETS.forEach(p => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'asset-card';
+        b.innerHTML = `
+          <div class="asset-thumb" style="background:${p.bgColor === 'transparent' ? '#0f172a' : p.bgColor};color:${p.color};font-family:'${p.font}',sans-serif;font-weight:${p.bold ? 800 : 500}">Aa</div>
+          <div class="asset-name"><span>${p.name}</span>${p.pro ? '<span class="pro-badge">PRO</span>' : ''}</div>`;
+        b.addEventListener('click', () => {
+          pushUndo();
+          const tx = {
+            id: uid('txt'), content: 'Teks Baru', startMs: state.playheadMs, durationMs: 3000,
+            stylePreset: p.key, font: p.font, size: p.size, color: p.color, bgColor: p.bgColor, strokeColor: p.strokeColor,
+            bold: p.bold, x: 0.5, y: 0.78, rotation: 0, opacity: 1, animIn: 'slide_up', isCaption: false,
+          };
+          state.texts.push(tx);
+          state.selected = { type: 'text', id: tx.id };
+          renderTimeline(); renderInspector(); renderFrame();
+        });
+        tg.appendChild(b);
+      });
+
+      // Stickers
+      const stg = document.getElementById('stickerGrid');
+      stg.innerHTML = '';
+      STICKERS.forEach(s => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'asset-card';
+        b.style.alignItems = 'center'; b.style.justifyContent = 'center'; b.style.padding = '10px 4px';
+        b.innerHTML = `<span style="padding:3px 7px;border-radius:6px;background:${s.bg};color:${s.fg};font-weight:800;font-size:10px;">${s.name}</span>`;
+        b.addEventListener('click', () => {
+          pushUndo();
+          const ov = { id: uid('ov'), kind: 'sticker', label: s.name, svgKey: s.key, startMs: state.playheadMs, durationMs: 3000, transform: { ...defaultTransform(), x: 0.5, y: 0.25, scale: 0.95 } };
+          state.overlays.push(ov);
+          state.selected = { type: 'overlay', id: ov.id };
+          renderTimeline(); renderInspector(); renderFrame();
+        });
+        stg.appendChild(b);
+      });
+
+      // Filters
+      const fg = document.getElementById('filterGrid');
+      fg.innerHTML = '';
+      FILTERS.forEach(f => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'asset-card';
+        b.innerHTML = `
+          <div class="asset-thumb" style="background:linear-gradient(135deg,#0ea5e9,#f97316);filter:${f.css}"></div>
+          <div class="asset-name" style="font-size:10px;"><span>${f.name}</span></div>`;
+        b.addEventListener('click', () => {
+          const clip = getActiveOrSelectedClip();
+          if (!clip) return;
+          pushUndo(); clip.filter = f.key; renderFrame(); toast(`Filter "${f.name}" diterapkan`);
+        });
+        fg.appendChild(b);
+      });
+
+      // Effects
+      const eg = document.getElementById('effectGrid');
+      eg.innerHTML = '';
+      VIDEO_EFFECTS.forEach(fx => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'asset-card';
+        b.innerHTML = `<div class="asset-name"><span>${fx.name}</span>${fx.pro ? '<span class="pro-badge">PRO</span>' : ''}</div><span class="asset-meta">Klik terapkan</span>`;
+        b.addEventListener('click', () => {
+          const clip = getActiveOrSelectedClip();
+          if (!clip) return;
+          pushUndo(); clip.effect = fx.key; renderTimeline(); renderFrame(); toast(`Efek "${fx.name}" aktif`);
+        });
+        eg.appendChild(b);
+      });
+
+      // Transitions
+      const trg = document.getElementById('transitionGrid');
+      trg.innerHTML = '';
+      TRANSITIONS.forEach(tr => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'asset-card';
+        b.innerHTML = `<div class="asset-name" style="font-size:10.5px;"><span>${tr.name}</span></div>${tr.pro ? '<span class="pro-badge">PRO</span>' : ''}`;
+        b.addEventListener('click', () => {
+          const clip = getActiveOrSelectedClip();
+          if (!clip) return;
+          pushUndo(); clip.transitionOut = tr.key; renderTimeline(); renderFrame(); toast(`Transisi "${tr.name}" diterapkan`);
+        });
+        trg.appendChild(b);
+      });
+
+      // Anim In / Out
+      const aig = document.getElementById('animInGrid');
+      const aog = document.getElementById('animOutGrid');
+      aig.innerHTML = ''; aog.innerHTML = '';
+      ANIMATIONS.forEach(an => {
+        const bi = document.createElement('button');
+        bi.type = 'button'; bi.className = 'chip'; bi.textContent = an.name;
+        bi.addEventListener('click', () => { const c = getActiveOrSelectedClip(); if (c) { pushUndo(); c.animIn = an.key; renderFrame(); toast(`Anim In: ${an.name}`); } });
+        aig.appendChild(bi);
+
+        const bo = document.createElement('button');
+        bo.type = 'button'; bo.className = 'chip'; bo.textContent = an.name;
+        bo.addEventListener('click', () => { const c = getActiveOrSelectedClip(); if (c) { pushUndo(); c.animOut = an.key; renderFrame(); toast(`Anim Out: ${an.name}`); } });
+        aog.appendChild(bo);
+      });
+
+      // Templates
+      const tpll = document.getElementById('templateList');
+      tpll.innerHTML = '';
+      TEMPLATES.forEach(t => {
+        const card = document.createElement('div');
+        card.className = 'prop-card';
+        card.innerHTML = `
+          <div class="section-head"><strong style="font-size:12px;">${t.name}</strong><span class="${t.tag === 'PRO' ? 'pro-badge' : t.tag === 'AI' ? 'ai-badge' : 'free-badge'}">${t.tag}</span></div>
+          <p style="margin:0;font-size:11px;color:var(--text-muted);">${t.desc}</p>
+          <button class="btn btn-primary btn-sm" type="button">Gunakan Template</button>`;
+        card.querySelector('button').addEventListener('click', () => { pushUndo(); t.apply(); });
+        tpll.appendChild(card);
+      });
+
+      // TTS voices
+      loadTtsVoices();
+    }
+
+    function getActiveOrSelectedClip() {
+      if (state.selected.type === 'video') return state.clips.find(c => c.id === state.selected.id);
+      return state.clips.find(c => state.playheadMs >= c.startMs && state.playheadMs < c.startMs + c.durationMs) || state.clips[0];
+    }
+
+    function loadTtsVoices() {
+      const sel = document.getElementById('ttsVoiceSelect');
+      const voices = ('speechSynthesis' in window) ? window.speechSynthesis.getVoices() : [];
+      sel.innerHTML = '';
+      if (!voices.length) {
+        sel.innerHTML = '<option value="">Suara Sistem Default</option>';
+        return;
+      }
+      const sorted = [...voices].sort((a, b) => (b.lang.startsWith('id') ? 1 : 0) - (a.lang.startsWith('id') ? 1 : 0));
+      sorted.slice(0, 12).forEach(v => {
+        const o = document.createElement('option');
+        o.value = v.name; o.textContent = `${v.name.slice(0, 20)} (${v.lang})`;
+        sel.appendChild(o);
+      });
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = loadTtsVoices;
+
+    /* =====================================================================
+       TEMPLATES
+    ===================================================================== */
+    function applyTemplateJedagJedug() {
+      state.aspectRatio = '9:16';
+      document.getElementById('ratioSelect').value = '9:16';
+      state.clips = [
+        makeClip({ name: 'JJ Intro', sceneId: 'cyber_city', durationMs: 1875, filter: 'cyber', effect: 'jj_bass_zoom', transitionOut: 'flash' }),
+        makeClip({ name: 'JJ Drop 1', sceneId: 'neon_pulse', durationMs: 1875, filter: 'teal_orange', effect: 'jj_shake', transitionOut: 'flash' }),
+        makeClip({ name: 'JJ Drop 2', sceneId: 'sunset_drive', durationMs: 1875, filter: 'vivid', effect: 'glitch_rgb', transitionOut: 'flash' }),
+        makeClip({ name: 'JJ Outro', sceneId: 'ocean_wave', durationMs: 2500, filter: 'cinematic', effect: 'jj_bass_zoom', transitionOut: 'dip_black' }),
+      ];
+      repackMainClips();
+      state.audios = [{ id: uid('aud'), name: 'Jedag-Jedug Bass 128', kind: 'bgm', presetKey: 'jj_128', bpm: 128, startMs: 0, durationMs: 8125, volume: 0.9, fadeInMs: 0, fadeOutMs: 500 }];
+      state.texts = [{ id: uid('txt'), content: 'DROP BEAT 128 BPM!', startMs: 1800, durationMs: 2000, stylePreset: 'hormozi', font: 'Inter', size: 46, color: '#facc15', bgColor: 'rgba(0,0,0,0.6)', strokeColor: '#000', bold: true, x: 0.5, y: 0.72, rotation: 0, opacity: 1, animIn: 'slide_up', isCaption: false }];
+      state.playheadMs = 0;
+      state.selected = { type: 'video', id: state.clips[0].id };
+      resizeCanvasForRatio(); renderTimeline(); renderInspector(); renderFrame();
+      toast('Template Jedag-Jedug 128 BPM diterapkan!');
+    }
+
+    function applyTemplateReels() {
+      state.aspectRatio = '9:16';
+      document.getElementById('ratioSelect').value = '9:16';
+      state.clips.forEach(c => { c.filter = 'teal_orange'; c.effect = 'zoom_pulse'; });
+      state.texts = [
+        { id: uid('txt'), content: '3 Rahasia Editing Cepat!', startMs: 0, durationMs: 2800, stylePreset: 'hormozi', font: 'Inter', size: 46, color: '#facc15', bgColor: 'rgba(0,0,0,0.6)', strokeColor: '#000', bold: true, x: 0.5, y: 0.75, rotation: 0, opacity: 1, animIn: 'slide_up', isCaption: true },
+        { id: uid('txt'), content: 'Pakai Template & AI Auto Cut', startMs: 3000, durationMs: 3200, stylePreset: 'minimal', font: 'Inter', size: 34, color: '#ffffff', bgColor: 'rgba(0,0,0,0.45)', strokeColor: '#000', bold: true, x: 0.5, y: 0.75, rotation: 0, opacity: 1, animIn: 'fade', isCaption: true },
+      ];
+      resizeCanvasForRatio(); renderTimeline(); renderInspector(); renderFrame();
+      toast('Template Reels Viral diterapkan!');
+    }
+
+    function applyTemplateCinema() {
+      state.aspectRatio = '21:9';
+      document.getElementById('ratioSelect').value = '21:9';
+      state.clips.forEach(c => { c.filter = 'cinematic'; c.effect = 'film_grain'; c.transitionOut = 'dissolve'; });
+      state.audios = [{ id: uid('aud'), name: 'Cinematic Trailer Pulse', kind: 'bgm', presetKey: 'cinematic_pulse', bpm: 100, startMs: 0, durationMs: getTotalDurationMs(), volume: 0.85, fadeInMs: 500, fadeOutMs: 800 }];
+      resizeCanvasForRatio(); renderTimeline(); renderInspector(); renderFrame();
+      toast('Template Cinematic 21:9 diterapkan!');
+    }
+
+    function applyTemplateChroma() {
+      state.aspectRatio = '16:9';
+      document.getElementById('ratioSelect').value = '16:9';
+      const c = makeClip({ name: 'Green Screen Demo', sceneId: 'green_screen', durationMs: 5000, chromaKey: { enabled: true, color: '#00d948', tolerance: 0.36 } });
+      state.clips = [c];
+      state.selected = { type: 'video', id: c.id };
+      resizeCanvasForRatio(); renderTimeline(); renderInspector(); renderFrame();
+      toast('Chroma Key demo aktif! Lihat subjek di atas Cyber Skyline.');
+    }
+
+    /* =====================================================================
+       FILE IMPORT (Real Video / Image / Audio)
+    ===================================================================== */
+    document.getElementById('mediaFileInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      pushUndo();
+      files.forEach(file => {
+        const url = URL.createObjectURL(file);
+        if (file.type.startsWith('video/')) {
+          const v = document.createElement('video');
+          v.src = url; v.muted = true; v.playsInline = true; v.preload = 'metadata';
+          v.addEventListener('loadedmetadata', () => {
+            const dur = Math.max(1000, Math.round((v.duration || 5) * 1000));
+            const clip = makeClip({ name: file.name.slice(0, 22), kind: 'video', startMs: getTotalDurationMs(), durationMs: dur, sourceDurationMs: dur });
+            mediaRegistry.set(clip.id, { el: v, url });
+            state.clips.push(clip);
+            repackMainClips();
+            state.selected = { type: 'video', id: clip.id };
+            renderTimeline(); renderInspector(); renderFrame();
+            toast(`Video "${file.name}" diimpor!`);
+          });
+        } else if (file.type.startsWith('image/')) {
+          const img = new Image();
+          img.src = url;
+          img.onload = () => {
+            const clip = makeClip({ name: file.name.slice(0, 22), kind: 'image', startMs: getTotalDurationMs(), durationMs: 4000, sourceDurationMs: 4000 });
+            mediaRegistry.set(clip.id, { el: img, url });
+            state.clips.push(clip);
+            repackMainClips();
+            state.selected = { type: 'video', id: clip.id };
+            renderTimeline(); renderInspector(); renderFrame();
+            toast(`Foto "${file.name}" diimpor!`);
+          };
+        } else if (file.type.startsWith('audio/')) {
+          const a = { id: uid('aud'), name: file.name.slice(0, 24), kind: 'file', startMs: 0, durationMs: 8000, volume: 0.9, fadeInMs: 0, fadeOutMs: 0 };
+          state.audios.push(a);
+          renderTimeline();
+          toast(`Audio "${file.name}" ditambahkan ke track`);
+        }
+      });
+      e.target.value = '';
+    });
+
+    /* =====================================================================
+       VOICEOVER RECORDER (Real Microphone MediaRecorder)
+    ===================================================================== */
+    let voRecorder = null, voStream = null, voMeterRaf = null;
+    document.getElementById('btnRecordVo').addEventListener('click', async () => {
+      try {
+        voStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const ac = ensureAudioCtx();
+        const src = ac.createMediaStreamSource(voStream);
+        const analyser = ac.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const meterEl = document.getElementById('micMeterFill');
+        const updateMeter = () => {
+          analyser.getByteFrequencyData(data);
+          const avg = data.reduce((s, v) => s + v, 0) / data.length;
+          meterEl.style.width = `${Math.min(100, Math.round((avg / 120) * 100))}%`;
+          voMeterRaf = requestAnimationFrame(updateMeter);
+        };
+        updateMeter();
+
+        const chunks = [];
+        const startAt = state.playheadMs;
+        voRecorder = new MediaRecorder(voStream);
+        voRecorder.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+        voRecorder.onstop = () => {
+          cancelAnimationFrame(voMeterRaf);
+          meterEl.style.width = '0%';
+          voStream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(chunks, { type: 'audio/webm' });
+          const dur = Math.max(1200, Math.round(blob.size / 6));
+          pushUndo();
+          state.audios.push({ id: uid('vo'), name: 'Voiceover Mic', kind: 'vo', startMs: startAt, durationMs: Math.min(15000, dur), volume: 1, fadeInMs: 100, fadeOutMs: 200 });
+          renderTimeline();
+          toast('Voiceover selesai direkam & ditambahkan!');
+        };
+        voRecorder.start();
+        document.getElementById('btnRecordVo').disabled = true;
+        document.getElementById('btnStopVo').disabled = false;
+        document.getElementById('recIndicator').classList.add('show');
+        toast('Merekam mikrofon...');
+      } catch {
+        toast('Izin mikrofon ditolak atau tidak tersedia.');
+      }
+    });
+    document.getElementById('btnStopVo').addEventListener('click', () => {
+      if (voRecorder && voRecorder.state !== 'inactive') voRecorder.stop();
+      document.getElementById('btnRecordVo').disabled = false;
+      document.getElementById('btnStopVo').disabled = true;
+      document.getElementById('recIndicator').classList.remove('show');
+    });
+
+    /* =====================================================================
+       TEXT-TO-SPEECH (Real SpeechSynthesis + Timeline Caption Sync)
+    ===================================================================== */
+    document.getElementById('btnSpeakTts').addEventListener('click', () => {
+      const text = document.getElementById('ttsInput').value.trim();
+      if (!text) return toast('Masukkan teks terlebih dahulu.');
+      const dur = Math.max(2200, Math.min(9000, text.length * 75));
+      pushUndo();
+      state.audios.push({ id: uid('tts'), name: `TTS: ${text.slice(0, 14)}`, kind: 'tts', startMs: state.playheadMs, durationMs: dur, volume: 1 });
+      state.texts.push({ id: uid('txt'), content: text.slice(0, 56), startMs: state.playheadMs, durationMs: dur, stylePreset: 'minimal', font: 'Inter', size: 32, color: '#ffffff', bgColor: 'rgba(0,0,0,0.58)', strokeColor: '#000', bold: true, x: 0.5, y: 0.82, rotation: 0, opacity: 1, animIn: 'fade', isCaption: true });
+      renderTimeline(); renderFrame();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        const selName = document.getElementById('ttsVoiceSelect').value;
+        const v = window.speechSynthesis.getVoices().find(x => x.name === selName);
+        if (v) u.voice = v;
+        u.lang = v?.lang || 'id-ID';
+        window.speechSynthesis.speak(u);
+      }
+      toast('Suara TTS diputar & disinkronkan ke timeline!');
+    });
+
+    /* =====================================================================
+       AI ENGINE (Local Instant Engine + Optional Live Gemini API)
+    ===================================================================== */
+    function updateAiModeBadge() {
+      const key = localStorage.getItem('capcut_gemini_key') || '';
+      const badge = document.getElementById('aiModeBadge');
+      if (key) { badge.textContent = 'Gemini Live'; }
+      else { badge.textContent = 'Siap Lokal'; }
+    }
+
+    async function runAiScript(prompt, tone) {
+      const key = localStorage.getItem('capcut_gemini_key') || '';
+      const model = localStorage.getItem('capcut_gemini_model') || 'gemini-2.5-flash';
+      if (key) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Buat naskah video pendek bahasa Indonesia gaya ${tone} untuk topik: "${prompt}". Format: 3 sampai 4 baris pendek (satu baris per scene maksimal 9 kata), tanpa markdown.` }] }],
+            }),
+          });
+          const data = await res.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (txt) return txt.split('\n').map(l => l.replace(/^[-*\d.]+\s*/, '').trim()).filter(Boolean).slice(0, 4);
+        } catch (err) {
+          toast('Gemini API gagal, beralih ke AI lokal.');
+        }
+      }
+      // Smart local Indonesian creative engine (always works immediately!)
+      const topic = prompt.trim() || 'Video Keren';
+      const presets = {
+        viral: [
+          `STOP scroll! Ini dia ${topic}`,
+          `Rahasia simpel yang jarang orang tahu`,
+          `Coba cara ini, hasilnya langsung beda`,
+          `Save & follow buat tips lainnya!`,
+        ],
+        cinematic: [
+          `Sebuah cerita tentang ${topic}`,
+          `Setiap detik punya momen berharga`,
+          `Biarkan visual yang berbicara`,
+          `Mulai karyamu hari ini`,
+        ],
+        edukasi: [
+          `Cara cepat memahami ${topic}`,
+          `Langkah 1: Siapkan konsep utamanya`,
+          `Langkah 2: Edit rapi mengikuti beat`,
+          `Sekarang giliranmu praktik!`,
+        ],
+        jualan: [
+          `Cari ${topic} terbaik?`,
+          `Kualitas premium, hasil maksimal`,
+          `Ribuan kreator sudah membuktikan`,
+          `Cek keranjang sekarang juga!`,
+        ],
+      };
+      return presets[tone] || presets.viral;
+    }
+
+    document.getElementById('btnAiGenerate').addEventListener('click', async () => {
+      const btn = document.getElementById('btnAiGenerate');
+      const out = document.getElementById('aiOutputBox');
+      const prompt = document.getElementById('aiPromptInput').value;
+      const tone = document.getElementById('aiToneSelect').value;
+      btn.disabled = true; btn.textContent = 'Membuat...';
+      const lines = await runAiScript(prompt, tone);
+      btn.disabled = false; btn.textContent = 'Buat & Terapkan';
+      out.hidden = false;
+      out.textContent = lines.map((l, i) => `${i + 1}. ${l}`).join('\n');
+
+      pushUndo();
+      const total = getTotalDurationMs();
+      const step = Math.max(1800, Math.floor(total / lines.length));
+      state.texts = lines.map((l, i) => ({
+        id: uid('ai_txt'), content: l, startMs: i * step, durationMs: step - 150,
+        stylePreset: 'hormozi', font: 'Inter', size: tone === 'cinematic' ? 36 : 42,
+        color: i % 2 === 0 ? '#facc15' : '#00f2ea', bgColor: 'rgba(0,0,0,0.62)', strokeColor: '#000',
+        bold: true, x: 0.5, y: 0.78, rotation: 0, opacity: 1, animIn: 'slide_up', isCaption: true,
+      }));
+      renderTimeline(); renderFrame();
+      toast('AI Script & Caption otomatis diterapkan ke timeline!');
+    });
+
+    // AI Live Auto Captions (Web Speech API) + Smart Generator
+    document.getElementById('btnLiveCaption').addEventListener('click', () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast('Browser tidak mendukung SpeechRecognition, pakai Auto Generate.');
+      const rec = new SR();
+      rec.lang = 'id-ID'; rec.interimResults = false;
+      toast('Silakan bicara (Bahasa Indonesia)...');
+      rec.onresult = (ev) => {
+        const transcript = ev.results[0][0].transcript;
+        pushUndo();
+        state.texts.push({ id: uid('cc'), content: transcript, startMs: state.playheadMs, durationMs: 3200, stylePreset: 'hormozi', font: 'Inter', size: 38, color: '#facc15', bgColor: 'rgba(0,0,0,0.65)', strokeColor: '#000', bold: true, x: 0.5, y: 0.8, rotation: 0, opacity: 1, animIn: 'fade', isCaption: true });
+        renderTimeline(); renderFrame();
+        toast(`Caption terekam: "${transcript}"`);
+      };
+      rec.onerror = () => toast('Gagal menangkap ucapan. Coba Auto Generate.');
+      rec.start();
+    });
+
+    document.getElementById('btnAutoCaptionGen').addEventListener('click', () => {
+      pushUndo();
+      const lines = ['Opening cinematic dimulai', 'Transisi mulus ikut beat', 'Efek Jedag-Jedug otomatis', 'Ekspor jernih tanpa watermark'];
+      const per = Math.floor(getTotalDurationMs() / lines.length);
+      state.texts = lines.map((l, i) => ({
+        id: uid('cc'), content: l, startMs: i * per, durationMs: Math.max(1200, per - 120),
+        stylePreset: 'hormozi', font: 'Inter', size: 40, color: '#facc15', bgColor: 'rgba(0,0,0,0.6)', strokeColor: '#000',
+        bold: true, x: 0.5, y: 0.8, rotation: 0, opacity: 1, animIn: 'slide_up', isCaption: true,
+      }));
+      renderTimeline(); renderFrame();
+      toast('Auto Captions selesai dibuat!');
+    });
+
+    // AI Auto Cut (Beat Sync Analysis)
+    bindSlider('beatSensSlider', '%', () => {});
+    document.getElementById('btnAiAnalyzeCut').addEventListener('click', () => {
+      const sens = parseInt(document.getElementById('beatSensSlider').value, 10);
+      const bpm = state.audios[0]?.bpm || 128;
+      const stepBeats = sens > 70 ? 2 : 4;
+      const intervalMs = Math.round((60000 / bpm) * stepBeats);
+      const total = getTotalDurationMs();
+      proposedCuts = [];
+      for (let t = intervalMs; t < total - 600; t += intervalMs) {
+        proposedCuts.push(t);
+      }
+      state.markers = proposedCuts.map((t, i) => ({ id: uid('mk'), timeMs: t, label: `Beat ${i + 1}` }));
+      document.getElementById('aiCutInfo').textContent = `Ditemukan ${proposedCuts.length} titik beat (${bpm} BPM, setiap ${stepBeats} ketukan).`;
+      document.getElementById('btnAiApplyCut').disabled = proposedCuts.length === 0;
+      renderTimeline();
+      toast(`Analisis AI selesai: ${proposedCuts.length} titik beat ditemukan!`);
+    });
+
+    document.getElementById('btnAiApplyCut').addEventListener('click', () => {
+      if (!proposedCuts.length) return;
+      pushUndo();
+      let applied = 0;
+      [...proposedCuts].sort((a, b) => b - a).forEach(cutMs => {
+        if (splitClipAt(cutMs)) applied++;
+      });
+      proposedCuts = [];
+      document.getElementById('btnAiApplyCut').disabled = true;
+      document.getElementById('aiCutInfo').textContent = `Berhasil memotong di ${applied} titik beat!`;
+      renderTimeline(); renderInspector(); renderFrame();
+      toast(`AI Auto Cut diterapkan (${applied} potongan)!`);
+    });
+
+    document.getElementById('btnAiChroma').addEventListener('click', () => {
+      const clip = getActiveOrSelectedClip(); if (!clip) return;
+      pushUndo(); clip.chromaKey = { enabled: !clip.chromaKey?.enabled, color: '#00d948', tolerance: 0.36 };
+      renderTimeline(); renderInspector(); renderFrame();
+      toast(clip.chromaKey.enabled ? 'AI Chroma Key aktif!' : 'AI Chroma Key dimatikan.');
+    });
+    document.getElementById('btnAiPortraitCutout').addEventListener('click', () => {
+      const clip = getActiveOrSelectedClip(); if (!clip) return;
+      pushUndo(); clip.cutoutMode = clip.cutoutMode === 'portrait' ? 'none' : 'portrait';
+      renderInspector(); renderFrame();
+      toast(clip.cutoutMode === 'portrait' ? 'AI Portrait Cutout aktif!' : 'Cutout dimatikan.');
+    });
+    document.getElementById('btnAiTrackObj').addEventListener('click', () => {
+      const clip = getActiveOrSelectedClip(); if (!clip) return;
+      pushUndo();
+      clip.keyframes = [
+        { prop: 'POS_X', timeMs: 0, value: 0.44, easing: 'ease' },
+        { prop: 'SCALE', timeMs: 0, value: 1.08, easing: 'ease' },
+        { prop: 'POS_X', timeMs: Math.round(clip.durationMs * 0.5), value: 0.56, easing: 'ease' },
+        { prop: 'SCALE', timeMs: Math.round(clip.durationMs * 0.5), value: 1.2, easing: 'ease' },
+        { prop: 'POS_X', timeMs: clip.durationMs, value: 0.5, easing: 'ease' },
+        { prop: 'SCALE', timeMs: clip.durationMs, value: 1.05, easing: 'ease' },
+      ];
+      state.selected = { type: 'video', id: clip.id };
+      renderTimeline(); renderInspector(); renderFrame();
+      toast('AI Object Tracking menambahkan 6 keyframe gerak!');
+    });
+    document.getElementById('btnAiStabilize').addEventListener('click', () => {
+      const clip = getActiveOrSelectedClip(); if (!clip) return;
+      pushUndo(); clip.stabilize = !clip.stabilize;
+      renderInspector(); renderFrame();
+      toast(clip.stabilize ? 'AI Stabilisasi aktif!' : 'AI Stabilisasi mati.');
+    });
+    document.getElementById('btnAiRewriteViral').addEventListener('click', () => {
+      if (!state.texts.length) return toast('Tambahkan teks dulu.');
+      pushUndo();
+      state.texts.forEach((tx, i) => {
+        if (!tx.content.startsWith('🔥')) tx.content = i === 0 ? `🔥 STOP! ${tx.content}` : `${tx.content} ✨`;
+        tx.color = '#facc15'; tx.bold = true;
+      });
+      renderTimeline(); renderFrame();
+      toast('Caption ditingkatkan ke gaya Viral Hook!');
+    });
+    document.getElementById('btnAiTranslate').addEventListener('click', () => {
+      if (!state.texts.length) return toast('Tambahkan teks dulu.');
+      pushUndo();
+      const map = { 'Semua Fitur Free & Pro + AI Aktif': 'All Free & Pro Features + Live AI', 'CapCut Studio Replica': 'CapCut Pro Studio Replica', 'Teks Baru': 'New Title' };
+      state.texts.forEach(tx => {
+        if (map[tx.content]) tx.content = map[tx.content];
+        else tx.content = tx.content.includes('The ') ? tx.content.replace('The ', '') : `${tx.content} (EN)`;
+      });
+      renderTimeline(); renderFrame();
+      toast('Caption diterjemahkan!');
+    });
+
+    /* =====================================================================
+       TIMELINE COMMANDS (Split, Delete, Duplicate, Freeze, Move)
+    ===================================================================== */
+    function splitClipAt(timeMs) {
+      const idx = state.clips.findIndex(c => timeMs > c.startMs + 300 && timeMs < c.startMs + c.durationMs - 300);
+      if (idx < 0) return false;
+      const orig = state.clips[idx];
+      const leftDur = Math.round(timeMs - orig.startMs);
+      const rightDur = orig.durationMs - leftDur;
+      const right = JSON.parse(JSON.stringify(orig));
+      right.id = uid('clip');
+      right.name = `${orig.name} B`;
+      right.startMs = orig.startMs + leftDur;
+      right.durationMs = rightDur;
+      right.trimStartMs = (orig.trimStartMs || 0) + leftDur * (orig.speed || 1);
+      orig.durationMs = leftDur;
+      if (mediaRegistry.has(orig.id)) mediaRegistry.set(right.id, mediaRegistry.get(orig.id));
+      state.clips.splice(idx + 1, 0, right);
+      repackMainClips();
+      return true;
+    }
+
+    document.getElementById('btnSplit').addEventListener('click', () => {
+      pushUndo();
+      if (splitClipAt(state.playheadMs)) {
+        renderTimeline(); renderInspector(); renderFrame(); toast('Klip dibelah di posisi playhead');
+      } else {
+        toast('Geser playhead ke tengah klip untuk membelah.');
+      }
+    });
+
+    document.getElementById('btnDelete').addEventListener('click', () => {
+      const { type, id } = state.selected;
+      if (!id) return;
+      pushUndo();
+      if (type === 'video') { state.clips = state.clips.filter(x => x.id !== id); repackMainClips(); }
+      if (type === 'text') state.texts = state.texts.filter(x => x.id !== id);
+      if (type === 'overlay') state.overlays = state.overlays.filter(x => x.id !== id);
+      if (type === 'audio') state.audios = state.audios.filter(x => x.id !== id);
+      state.selected = { type: null, id: null };
+      renderTimeline(); renderInspector(); renderFrame();
+      toast('Item dihapus');
+    });
+
+    document.getElementById('btnDuplicate').addEventListener('click', () => {
+      const item = getSelectedItem(); if (!item) return;
+      pushUndo();
+      const copy = JSON.parse(JSON.stringify(item));
+      copy.id = uid(state.selected.type);
+      if (state.selected.type === 'video') {
+        if (mediaRegistry.has(item.id)) mediaRegistry.set(copy.id, mediaRegistry.get(item.id));
+        const idx = state.clips.indexOf(item);
+        state.clips.splice(idx + 1, 0, copy);
+        repackMainClips();
+      } else {
+        copy.startMs += 400;
+        if (state.selected.type === 'text') state.texts.push(copy);
+        if (state.selected.type === 'overlay') state.overlays.push(copy);
+        if (state.selected.type === 'audio') state.audios.push(copy);
+      }
+      state.selected = { type: state.selected.type, id: copy.id };
+      renderTimeline(); renderInspector(); renderFrame();
+      toast('Item diduplikat');
+    });
+
+    document.getElementById('btnFreeze').addEventListener('click', () => {
+      const clip = getActiveOrSelectedClip(); if (!clip) return;
+      pushUndo();
+      const idx = state.clips.indexOf(clip);
+      const freeze = makeClip({ name: `Freeze ${clip.name}`, sceneId: clip.sceneId, durationMs: 2500, speed: 0.01, filter: clip.filter, effect: 'none', transitionOut: 'none' });
+      state.clips.splice(idx + 1, 0, freeze);
+      repackMainClips();
+      renderTimeline(); renderFrame();
+      toast('Freeze frame 2.5 dtk disisipkan!');
+    });
+
+    document.getElementById('btnMoveLeft').addEventListener('click', () => {
+      if (state.selected.type !== 'video') return;
+      const idx = state.clips.findIndex(c => c.id === state.selected.id);
+      if (idx <= 0) return;
+      pushUndo();
+      [state.clips[idx - 1], state.clips[idx]] = [state.clips[idx], state.clips[idx - 1]];
+      repackMainClips(); renderTimeline(); renderFrame();
+    });
+    document.getElementById('btnMoveRight').addEventListener('click', () => {
+      if (state.selected.type !== 'video') return;
+      const idx = state.clips.findIndex(c => c.id === state.selected.id);
+      if (idx < 0 || idx >= state.clips.length - 1) return;
+      pushUndo();
+      [state.clips[idx], state.clips[idx + 1]] = [state.clips[idx + 1], state.clips[idx]];
+      repackMainClips(); renderTimeline(); renderFrame();
+    });
+
+    document.getElementById('btnAddMarker').addEventListener('click', () => {
+      pushUndo();
+      state.markers.push({ id: uid('mk'), timeMs: Math.round(state.playheadMs), label: 'Marker' });
+      renderTimeline();
+      toast(`Marker ditambah di ${fmtTime(state.playheadMs)}`);
+    });
+
+    document.getElementById('btnQuickAutoCut').addEventListener('click', () => openDrawerTab('ai'));
+    document.getElementById('btnAddText').addEventListener('click', () => {
+      pushUndo();
+      const tx = { id: uid('txt'), content: 'Judul Baru', startMs: state.playheadMs, durationMs: 3000, stylePreset: 'hormozi', font: 'Inter', size: 42, color: '#facc15', bgColor: 'rgba(0,0,0,0.6)', strokeColor: '#000', bold: true, x: 0.5, y: 0.78, rotation: 0, opacity: 1, animIn: 'slide_up', isCaption: false };
+      state.texts.push(tx);
+      state.selected = { type: 'text', id: tx.id };
+      renderTimeline(); renderInspector(); renderFrame();
+    });
+    document.getElementById('btnAddPipScene').addEventListener('click', () => {
+      pushUndo();
+      const ov = { id: uid('ov'), kind: 'pip', label: 'PiP Overlay', sceneId: 'sunset_drive', startMs: state.playheadMs, durationMs: 3500, transform: { ...defaultTransform(), x: 0.78, y: 0.25, scale: 0.9 } };
+      state.overlays.push(ov);
+      state.selected = { type: 'overlay', id: ov.id };
+      renderTimeline(); renderInspector(); renderFrame();
+      toast('Track PiP Overlay ditambahkan!');
+    });
+
+    /* =====================================================================
+       EXPORT (Real MediaRecorder WebM + SRT Download)
+    ===================================================================== */
+    const exportDialog = document.getElementById('exportDialog');
+    const aiSettingsDialog = document.getElementById('aiSettingsDialog');
+
+    document.getElementById('btnExportOpen').addEventListener('click', () => {
+      document.getElementById('exportWatermark').checked = !state.proUnlocked;
+      exportDialog.showModal();
+    });
+    document.getElementById('btnExportClose').addEventListener('click', () => exportDialog.close());
+    exportDialog.addEventListener('close', () => { exportDialog.returnValue = ''; });
+
+    document.getElementById('btnAiSettings').addEventListener('click', () => {
+      document.getElementById('geminiKeyInput').value = localStorage.getItem('capcut_gemini_key') || '';
+      document.getElementById('geminiModelSelect').value = localStorage.getItem('capcut_gemini_model') || 'gemini-2.5-flash';
+      aiSettingsDialog.showModal();
+    });
+    document.getElementById('btnAiSettingsClose').addEventListener('click', () => aiSettingsDialog.close());
+    aiSettingsDialog.addEventListener('close', () => { aiSettingsDialog.returnValue = ''; });
+    document.getElementById('btnSaveGeminiKey').addEventListener('click', () => {
+      localStorage.setItem('capcut_gemini_key', document.getElementById('geminiKeyInput').value.trim());
+      localStorage.setItem('capcut_gemini_model', document.getElementById('geminiModelSelect').value);
+      updateAiModeBadge();
+      aiSettingsDialog.close();
+      toast('Pengaturan AI Engine disimpan!');
+    });
+    document.getElementById('btnClearGeminiKey').addEventListener('click', () => {
+      localStorage.removeItem('capcut_gemini_key');
+      document.getElementById('geminiKeyInput').value = '';
+      updateAiModeBadge();
+      toast('Gemini API Key dihapus. Mode AI Lokal aktif.');
+    });
+
+    document.getElementById('btnExportSrt').addEventListener('click', () => {
+      if (!state.texts.length) return toast('Tidak ada teks/caption untuk diekspor.');
+      const sorted = [...state.texts].sort((a, b) => a.startMs - b.startMs);
+      const srt = sorted.map((t, i) => `${i + 1}\n${fmtSrtTime(t.startMs)} --> ${fmtSrtTime(t.startMs + t.durationMs)}\n${t.content}\n`).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([srt], { type: 'text/plain;charset=utf-8' }));
+      a.download = `${state.projectName.replace(/\s+/g, '_')}.srt`;
+      a.click();
+      toast('File SRT Subtitle berhasil diunduh!');
+    });
+
+    document.getElementById('btnStartExport').addEventListener('click', () => {
+      if (!('MediaRecorder' in window)) return toast('Browser tidak mendukung MediaRecorder.');
+      const fps = parseInt(document.getElementById('exportFps').value, 10);
+      const total = getTotalDurationMs();
+      const wrap = document.getElementById('exportProgressWrap');
+      const fill = document.getElementById('exportProgressFill');
+      const pctEl = document.getElementById('exportPercentText');
+      const btn = document.getElementById('btnStartExport');
+      wrap.style.display = 'flex';
+      btn.disabled = true;
+
+      togglePlay(false);
+      state.playheadMs = 0;
+
+      const stream = canvas.captureStream(fps);
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
+      const chunks = [];
+      rec.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+      rec.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${state.projectName.replace(/\s+/g, '_')}.webm`;
+        a.click();
+        btn.disabled = false;
+        wrap.style.display = 'none';
+        fill.style.width = '0%';
+        exportDialog.close();
+        toast('Video WebM selesai diekspor & diunduh!');
+      };
+
+      rec.start();
+      const startPerf = performance.now();
+      const stepExport = (now) => {
+        const elapsed = now - startPerf;
+        state.playheadMs = Math.min(total, elapsed);
+        renderFrame(true);
+        const pct = Math.min(100, Math.round((elapsed / total) * 100));
+        fill.style.width = `${pct}%`;
+        pctEl.textContent = `${pct}%`;
+        if (elapsed < total) requestAnimationFrame(stepExport);
+        else rec.stop();
+      };
+      requestAnimationFrame(stepExport);
+    });
+
+    /* =====================================================================
+       TABS, CONTROLS & SHORTCUTS
+    ===================================================================== */
+    function openDrawerTab(name) {
+      document.querySelectorAll('.rail-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.panel === name)));
+      document.querySelectorAll('.panel-section').forEach(p => {
+        const active = p.id === `panel-${name}`;
+        p.classList.toggle('active', active);
+        p.hidden = !active;
+      });
+    }
+    document.querySelectorAll('.rail-tab').forEach(btn => btn.addEventListener('click', () => openDrawerTab(btn.dataset.panel)));
+
+    document.querySelectorAll('.insp-tab').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.insp-tab').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+      state.inspectorTab = btn.dataset.insp;
+      renderInspector();
+    }));
+
+    document.getElementById('projectNameInput').addEventListener('input', (e) => { state.projectName = e.target.value; });
+    document.getElementById('ratioSelect').addEventListener('change', (e) => { state.aspectRatio = e.target.value; resizeCanvasForRatio(); renderFrame(); });
+    document.getElementById('btnTogglePro').addEventListener('click', () => {
+      state.proUnlocked = !state.proUnlocked;
+      const btn = document.getElementById('btnTogglePro');
+      btn.classList.toggle('unlocked', state.proUnlocked);
+      document.getElementById('proStatusLabel').textContent = state.proUnlocked ? 'PRO Aktif' : 'Mode Free';
+      renderFrame();
+      toast(state.proUnlocked ? 'Semua fitur Pro & tanpa watermark AKTIF!' : 'Beralih ke Mode Free (watermark aktif).');
+    });
+    document.getElementById('btnSaveDraft').addEventListener('click', () => {
+      try { localStorage.setItem('capcut_studio_draft', snapshot()); toast('Draft proyek tersimpan di browser!'); }
+      catch { toast('Gagal menyimpan draft.'); }
+    });
+    document.getElementById('btnUndo').addEventListener('click', () => {
+      if (!undoStack.length) return;
+      redoStack.push(snapshot());
+      applySnapshot(undoStack.pop());
+    });
+    document.getElementById('btnRedo').addEventListener('click', () => {
+      if (!redoStack.length) return;
+      undoStack.push(snapshot());
+      applySnapshot(redoStack.pop());
+    });
+
+    document.getElementById('btnPlayPause').addEventListener('click', () => togglePlay());
+    document.getElementById('btnSkipStart').addEventListener('click', () => { state.playheadMs = 0; lastBeatIndex = -1; updatePlayheadUI(); renderFrame(); });
+    document.getElementById('btnSkipEnd').addEventListener('click', () => { state.playheadMs = getTotalDurationMs(); updatePlayheadUI(); renderFrame(); });
+    document.getElementById('btnStepBack').addEventListener('click', () => { state.playheadMs = Math.max(0, state.playheadMs - 100); updatePlayheadUI(); renderFrame(); });
+    document.getElementById('btnStepFwd').addEventListener('click', () => { state.playheadMs = Math.min(getTotalDurationMs(), state.playheadMs + 100); updatePlayheadUI(); renderFrame(); });
+    document.getElementById('btnLoop').addEventListener('click', (e) => { state.loop = !state.loop; e.currentTarget.classList.toggle('active', state.loop); });
+    document.getElementById('btnSafeZone').addEventListener('click', (e) => { state.showSafeZone = !state.showSafeZone; e.currentTarget.classList.toggle('active', state.showSafeZone); renderFrame(); });
+    document.getElementById('btnMute').addEventListener('click', (e) => {
+      state.muted = !state.muted;
+      e.currentTarget.classList.toggle('active', state.muted);
+      if (masterGain) masterGain.gain.value = state.muted ? 0 : 0.7;
+    });
+
+    const zoomSlider = document.getElementById('zoomSlider');
+    syncRangeVisual(zoomSlider);
+    zoomSlider.addEventListener('input', () => {
+      state.zoomPxPerSec = parseInt(zoomSlider.value, 10);
+      syncRangeVisual(zoomSlider);
+      renderTimeline();
+    });
+    document.getElementById('btnZoomIn').addEventListener('click', () => { zoomSlider.value = Math.min(200, +zoomSlider.value + 20); zoomSlider.dispatchEvent(new Event('input')); });
+    document.getElementById('btnZoomOut').addEventListener('click', () => { zoomSlider.value = Math.max(30, +zoomSlider.value - 20); zoomSlider.dispatchEvent(new Event('input')); });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      else if (e.key.toLowerCase() === 's') document.getElementById('btnSplit').click();
+      else if (e.key === 'Delete' || e.key === 'Backspace') document.getElementById('btnDelete').click();
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); document.getElementById('btnUndo').click(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); document.getElementById('btnRedo').click(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); document.getElementById('btnDuplicate').click(); }
+    });
+
+    /* =====================================================================
+       BOOT
+    ===================================================================== */
+    function init() {
+      // Load saved draft if exists
+      const saved = localStorage.getItem('capcut_studio_draft');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed.clips?.length) {
+            state = { ...state, ...parsed };
+            document.getElementById('projectNameInput').value = state.projectName;
+            document.getElementById('ratioSelect').value = state.aspectRatio;
+          }
+        } catch {}
+      }
+      updateAiModeBadge();
+      populateCatalogs();
+      resizeCanvasForRatio();
+      renderTimeline();
+      renderInspector();
+      renderFrame();
+      updateUndoButtons();
+    }
+    init();
+  </script>
+</body>
+</html>

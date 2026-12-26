@@ -168,7 +168,7 @@ private const val MAX_DP_PER_SEC = 400f
 private val RATIOS = listOf("9:16" to (9 to 16), "16:9" to (16 to 9), "1:1" to (1 to 1))
 
 private enum class ActiveSheet {
-    NONE, TEXT, AUDIO, FORMAT, SPEED, EFFECTS, FILTER, TRANSITION, ANIMATION, STICKER, OVERLAY, CAPTIONS, VOICEOVER, TTS, KEYFRAME, CUTOUT, STABILIZE, NOISE_REDUCTION, AUTO_CUT, TRACKING, TEMPLATE
+    NONE, TEXT, AUDIO, FORMAT, SPEED, EFFECTS, FILTER, TRANSITION, ANIMATION, STICKER, OVERLAY, CAPTIONS, VOICEOVER, TTS, KEYFRAME, CUTOUT, STABILIZE, NOISE_REDUCTION, AUTO_CUT, TRACKING, TEMPLATE, AI_STUDIO
 }
 
 /** S03 + S04 + panel M3/M4: Editor multi-track (Video, Overlay, Teks, Stiker, Audio). */
@@ -1135,6 +1135,15 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
                         },
                         onClose = { activeSheet = ActiveSheet.NONE },
                     )
+                    ActiveSheet.AI_STUDIO -> AiStudioPanelSheet(
+                        totalDurationMs = total,
+                        onApplyCaptions = { captions ->
+                            vm.addCaptions(captions)
+                            activeSheet = ActiveSheet.NONE
+                        },
+                        onOpenAutoCut = { activeSheet = ActiveSheet.AUTO_CUT },
+                        onClose = { activeSheet = ActiveSheet.NONE },
+                    )
                     ActiveSheet.FORMAT -> {
                         val idx = RATIOS.indexOfFirst { it.second == (p.aspectW to p.aspectH) }.coerceAtLeast(0)
                         val targetClip = selected ?: mainClips.firstOrNull()
@@ -1164,6 +1173,7 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onExport: () -> Unit) {
 
                 // Toolbar bawah
                 Row(Modifier.fillMaxWidth().background(Tokens.surface).horizontalScroll(rememberScrollState())) {
+                    ToolButton(Icons.Filled.AutoAwesome, "AI Studio", onClick = { activeSheet = if (activeSheet == ActiveSheet.AI_STUDIO) ActiveSheet.NONE else ActiveSheet.AI_STUDIO }, selected = activeSheet == ActiveSheet.AI_STUDIO)
                     ToolButton(Icons.Filled.Add, "Tambah", onClick = { pickMedia(false) })
                     ToolButton(Icons.Filled.ContentCut, "Belah", onClick = { previewController.pause(); playing = false; vm.split(globalPos()) })
                     ToolButton(Icons.Filled.Speed, "Kecepatan", onClick = { activeSheet = if (activeSheet == ActiveSheet.SPEED) ActiveSheet.NONE else ActiveSheet.SPEED }, selected = activeSheet == ActiveSheet.SPEED)

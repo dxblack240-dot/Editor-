@@ -29,8 +29,8 @@ android {
         applicationId = "com.contoh.editor"
         minSdk = 29 // 29 agar MediaStore RELATIVE_PATH tanpa izin penyimpanan (rencana awal: 26)
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "4.4.0"
     }
     signingConfigs {
         if (hasReleaseSigning) {
