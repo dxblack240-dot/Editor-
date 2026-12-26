@@ -115,13 +115,12 @@ object GeminiAiService {
     fun enhanceToViralHook(content: String, index: Int): String {
         val clean = content.trim()
         if (clean.isEmpty()) return clean
-        return if (index == 0 && !clean.startsWith("STOP", ignoreCase = true)) {
+        val withHook = if (index == 0 && !clean.startsWith("STOP", ignoreCase = true)) {
             "STOP! $clean"
-        } else if (!clean.endsWith("!")) {
-            "$clean!"
         } else {
             clean
         }
+        return if (!withHook.endsWith("!")) "$withHook!" else withHook
     }
 
     fun buildTimedCaptions(
