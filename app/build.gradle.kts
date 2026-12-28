@@ -29,8 +29,8 @@ android {
         applicationId = "com.contoh.editor"
         minSdk = 29 // 29 agar MediaStore RELATIVE_PATH tanpa izin penyimpanan (rencana awal: 26)
         targetSdk = 35
-        versionCode = 5
-        versionName = "4.5.1"
+        versionCode = 6
+        versionName = "4.5.2"
         resourceConfigurations += listOf("id", "en")
         ndk {
             abiFilters += listOf("arm64-v8a")

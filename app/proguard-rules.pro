@@ -25,5 +25,8 @@
 # ── Room (kode dihasilkan KSP; entity/DAO dipertahankan oleh consumer rules) ─
 -dontwarn androidx.room.paging.**
 
-# ── Coroutines / ML Kit / Media3: consumer rules bawaan library sudah cukup ─
+# ── Coroutines / ML Kit / Media3 / MediaPipe ────────────────────────────────
 -dontwarn kotlinx.coroutines.debug.**
+-dontwarn javax.lang.model.**
+-dontwarn com.google.auto.value.**
+-dontwarn autovalue.shaded.**
