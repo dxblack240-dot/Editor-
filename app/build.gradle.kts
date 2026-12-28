@@ -29,8 +29,8 @@ android {
         applicationId = "com.contoh.editor"
         minSdk = 29 // 29 agar MediaStore RELATIVE_PATH tanpa izin penyimpanan (rencana awal: 26)
         targetSdk = 35
-        versionCode = 3
-        versionName = "4.4.1"
+        versionCode = 4
+        versionName = "4.5.0"
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
@@ -39,6 +39,9 @@ android {
                 cppFlags += listOf("-O3", "-std=c++17")
             }
         }
+    }
+    androidResources {
+        localeFilters += listOf("id", "en")
     }
     externalNativeBuild {
         cmake {
@@ -62,6 +65,9 @@ android {
             // R8: perkecil APK & obfuscate. Aturan keep ada di proguard-rules.pro
             isMinifyEnabled = true
             isShrinkResources = true
+            ndk {
+                debugSymbolLevel = "NONE"
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -69,7 +75,17 @@ android {
         }
     }
     // .so tidak dikompresi dan selaras halaman 16 KB (syarat Google Play untuk Android 15+)
-    packaging { jniLibs { useLegacyPackaging = false } }
+    packaging {
+        jniLibs { useLegacyPackaging = false }
+        resources {
+            excludes += listOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+            )
+        }
+    }
     lint { abortOnError = false; checkReleaseBuilds = false }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
