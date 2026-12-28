@@ -31,6 +31,19 @@ android {
         targetSdk = 35
         versionCode = 3
         versionName = "4.4.1"
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf("-O3", "-std=c++17")
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+        }
     }
     signingConfigs {
         if (hasReleaseSigning) {
@@ -83,6 +96,8 @@ dependencies {
     ksp(libs.room.compiler)
     implementation(libs.mlkit.segmentation.selfie)
     implementation(libs.mlkit.`object`.detection)
+    implementation(libs.mlkit.face.detection)
+    implementation(libs.mediapipe.tasks.vision)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.kotlinx.coroutines.test)
