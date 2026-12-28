@@ -30,10 +30,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.contoh.editor.domain.Clip
 import com.contoh.editor.domain.TextItem
-import com.contoh.editor.media.CaptionPipeline
+import com.contoh.editor.media.AutoCaptionWorker
 import com.contoh.editor.media.WhisperAbiCheck
+import com.contoh.editor.media.WhisperDeviceCapability
 import com.contoh.editor.media.WhisperModelManager
 import com.contoh.editor.media.WhisperModelSpec
 import com.contoh.editor.ui.components.AppButton
@@ -46,8 +50,9 @@ import com.contoh.editor.ui.theme.Spacing
 import com.contoh.editor.ui.theme.Tokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.util.UUID
 
-/** S08: Dialog/panel Auto Captions on-device (Whisper arm64-v8a). */
+/** S08: Dialog/panel Auto Captions on-device (Whisper arm64-v8a + WorkManager). */
 @Composable
 fun AutoCaptionsPanelSheet(
     selectedClip: Clip?,
@@ -58,11 +63,12 @@ fun AutoCaptionsPanelSheet(
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val isArm64 = remember { WhisperAbiCheck.isArm64() }
+    val recommended = remember { WhisperDeviceCapability.recommendModel(ctx) }
 
     var langIdx by remember { mutableIntStateOf(0) }
     val langs = listOf("id" to "Indonesia", "en" to "Inggris", "auto" to "Otomatis")
-    var modelIdx by remember { mutableIntStateOf(0) }
     val models = WhisperModelSpec.entries
+    var modelIdx by remember { mutableIntStateOf(models.indexOf(recommended).coerceAtLeast(0)) }
     val selectedModel = models[modelIdx]
 
     var modelReady by remember(selectedModel) { mutableStateOf(WhisperModelManager.isModelReady(ctx, selectedModel)) }
@@ -74,10 +80,43 @@ fun AutoCaptionsPanelSheet(
     var dlError by remember { mutableStateOf<String?>(null) }
     var dlJob by remember { mutableStateOf<Job?>(null) }
 
+    var activeWorkId by remember { mutableStateOf<UUID?>(null) }
     var processing by remember { mutableStateOf(false) }
     var procPercent by remember { mutableIntStateOf(0) }
     var procMessage by remember { mutableStateOf<String?>(null) }
-    var procJob by remember { mutableStateOf<Job?>(null) }
+
+    LaunchedEffect(activeWorkId) {
+        val id = activeWorkId ?: return@LaunchedEffect
+        WorkManager.getInstance(ctx).getWorkInfoByIdFlow(id).collect { info ->
+            if (info == null) return@collect
+            procPercent = info.progress.getInt(AutoCaptionWorker.KEY_PROGRESS, procPercent)
+            when (info.state) {
+                WorkInfo.State.SUCCEEDED -> {
+                    processing = false
+                    activeWorkId = null
+                    val outPath = info.outputData.getString(AutoCaptionWorker.KEY_OUTPUT_FILE)
+                    val items = if (outPath != null) AutoCaptionWorker.readAndDeleteCaptionsJson(outPath) else emptyList()
+                    if (items.isEmpty()) {
+                        procMessage = "Tidak ada ucapan terdeteksi di klip ini."
+                    } else {
+                        onAddCaptions(items)
+                    }
+                }
+                WorkInfo.State.FAILED -> {
+                    processing = false
+                    activeWorkId = null
+                    procMessage = info.outputData.getString(AutoCaptionWorker.KEY_ERROR)
+                        ?: "Gagal memproses teks otomatis."
+                }
+                WorkInfo.State.CANCELLED -> {
+                    processing = false
+                    activeWorkId = null
+                    procMessage = "Proses dibatalkan."
+                }
+                else -> Unit
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -94,7 +133,13 @@ fun AutoCaptionsPanelSheet(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text("Teks Otomatis", style = MaterialTheme.typography.titleLarge, color = Tokens.text)
-            IconButton(onClick = { dlJob?.cancel(); procJob?.cancel(); onClose() }) {
+            IconButton(
+                onClick = {
+                    dlJob?.cancel()
+                    activeWorkId?.let { WorkManager.getInstance(ctx).cancelWorkById(it) }
+                    onClose()
+                },
+            ) {
                 Icon(Icons.Filled.Close, contentDescription = "Tutup teks otomatis", tint = Tokens.text)
             }
         }
@@ -124,9 +169,13 @@ fun AutoCaptionsPanelSheet(
             onSelect = { langIdx = it },
         )
 
-        Text("Model Whisper (MIT, lokal)", style = MaterialTheme.typography.bodyMedium, color = Tokens.textMuted)
+        Text(
+            "Model Whisper (MIT • saran HP ini: ${recommended.label})",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Tokens.textMuted,
+        )
         SegmentedTabs(
-            options = listOf("Base Multi", "Base ID"),
+            options = listOf("Tiny", "Base Multi", "Base ID"),
             selectedIndex = modelIdx,
             onSelect = { modelIdx = it; dlError = null },
         )
@@ -159,14 +208,14 @@ fun AutoCaptionsPanelSheet(
                 },
             )
         } else if (processing) {
-            Text("Mengenali ucapan… $procPercent%", style = MaterialTheme.typography.bodyMedium, color = Tokens.text)
+            Text("Mengenali ucapan di latar belakang… $procPercent%", style = MaterialTheme.typography.bodyMedium, color = Tokens.text)
             LinearProgressIndicator(progress = { procPercent / 100f }, modifier = Modifier.fillMaxWidth().height(Spacing.s4))
             AppButton(
                 text = "Batal",
                 variant = ButtonVariant.Ghost,
                 size = ButtonSize.Sm,
                 onClick = {
-                    procJob?.cancel()
+                    activeWorkId?.let { WorkManager.getInstance(ctx).cancelWorkById(it) }
                     processing = false
                     procMessage = "Proses dibatalkan."
                 },
@@ -176,34 +225,21 @@ fun AutoCaptionsPanelSheet(
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = Tokens.warning)
             }
             AppButton(
-                text = "Buat teks otomatis",
+                text = if (procMessage != null) "Coba lagi" else "Buat teks otomatis",
                 icon = Icons.Filled.Subtitles,
                 onClick = {
                     processing = true
                     procPercent = 0
                     procMessage = null
-                    procJob = scope.launch {
-                        val res = CaptionPipeline.generateFromClip(
-                            context = ctx,
-                            uri = Uri.parse(selectedClip.uri),
-                            clipStartOnTimelineMs = clipStartOnTimelineMs,
-                            sourceInMs = selectedClip.sourceInMs,
-                            sourceOutMs = selectedClip.sourceOutMs,
-                            modelFile = WhisperModelManager.modelFile(ctx, selectedModel),
-                            languageCode = langs[langIdx].first,
-                            onProgress = { procPercent = it },
-                        )
-                        processing = false
-                        res.onSuccess { items ->
-                            if (items.isEmpty()) {
-                                procMessage = "Tidak ada ucapan terdeteksi di klip ini."
-                            } else {
-                                onAddCaptions(items)
-                            }
-                        }.onFailure { err ->
-                            procMessage = err.message ?: "Gagal memproses teks otomatis."
-                        }
-                    }
+                    activeWorkId = AutoCaptionWorker.enqueue(
+                        context = ctx,
+                        uri = selectedClip.uri,
+                        modelSpec = selectedModel,
+                        languageCode = langs[langIdx].first,
+                        clipStartMs = clipStartOnTimelineMs,
+                        sourceInMs = selectedClip.sourceInMs,
+                        sourceOutMs = selectedClip.sourceOutMs,
+                    )
                 },
                 modifier = Modifier.fillMaxWidth(),
             )

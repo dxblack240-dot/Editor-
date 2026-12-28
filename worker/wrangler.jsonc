@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "capcut-editor-studio",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "../web",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}

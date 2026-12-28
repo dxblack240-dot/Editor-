@@ -20,6 +20,8 @@ import java.net.URL
 import java.nio.ByteOrder
 import kotlin.coroutines.coroutineContext
 
+import android.app.ActivityManager
+
 enum class WhisperModelSpec(
     val id: String,
     val label: String,
@@ -29,6 +31,15 @@ enum class WhisperModelSpec(
     val sizeLabel: String,
     val license: String,
 ) {
+    TINY_MULTI(
+        id = "tiny-multi",
+        label = "Tiny Ringan (HP RAM kecil)",
+        fileName = "ggml-tiny.bin",
+        url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin",
+        expectedMinBytes = 70_000_000L,
+        sizeLabel = "75 MB",
+        license = "MIT",
+    ),
     BASE_MULTI(
         id = "base-multi",
         label = "Base Multibahasa (Default)",
@@ -47,6 +58,26 @@ enum class WhisperModelSpec(
         sizeLabel = "148 MB",
         license = "MIT",
     ),
+}
+
+object WhisperDeviceCapability {
+    private const val LOW_RAM_BYTES = 4_200_000_000L // ~4 GB
+
+    fun recommendModel(totalRamBytes: Long, cpuCores: Int, lowMemory: Boolean = false): WhisperModelSpec {
+        return if (lowMemory || totalRamBytes < LOW_RAM_BYTES || cpuCores < 4) {
+            WhisperModelSpec.TINY_MULTI
+        } else {
+            WhisperModelSpec.BASE_ID
+        }
+    }
+
+    fun recommendModel(context: Context): WhisperModelSpec {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val info = ActivityManager.MemoryInfo()
+        am?.getMemoryInfo(info)
+        val cores = Runtime.getRuntime().availableProcessors()
+        return recommendModel(info.totalMem, cores, info.lowMemory)
+    }
 }
 
 object WhisperAbiCheck {
